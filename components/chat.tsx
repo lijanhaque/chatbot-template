@@ -418,6 +418,8 @@ export function Chat({
   githubConnectionResult,
   googleConnectionResult,
   notionConnectionResult,
+  slackConnectionResult,
+  figmaConnectionResult,
   parallelSearchConfigured = false,
   webSearchConfigured = false,
   codeExecutionConfigured = false,
@@ -445,6 +447,8 @@ export function Chat({
   githubConnectionResult?: string | null
   googleConnectionResult?: string | null
   notionConnectionResult?: string | null
+  slackConnectionResult?: string | null
+  figmaConnectionResult?: string | null
   parallelSearchConfigured?: boolean
   webSearchConfigured?: boolean
   codeExecutionConfigured?: boolean
@@ -487,7 +491,11 @@ export function Chat({
   )
   const [isPluginDialogOpen, setIsPluginDialogOpen] = React.useState(
     Boolean(
-      githubConnectionResult || googleConnectionResult || notionConnectionResult
+      githubConnectionResult ||
+      googleConnectionResult ||
+      notionConnectionResult ||
+      slackConnectionResult ||
+      figmaConnectionResult
     )
   )
   const hasMounted = React.useSyncExternalStore(
@@ -1657,6 +1665,8 @@ export function Chat({
               githubConnectionResult={githubConnectionResult}
               googleConnectionResult={googleConnectionResult}
               notionConnectionResult={notionConnectionResult}
+              slackConnectionResult={slackConnectionResult}
+              figmaConnectionResult={figmaConnectionResult}
               parallelSearchEnabled={parallelSearchEnabled}
               parallelSearchConfigured={parallelSearchConfigured}
               webSearchEnabled={webSearchEnabled}

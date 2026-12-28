@@ -68,6 +68,7 @@ export function createAgentModeAgent(params: {
   modelId?: string
   pluginToolNames?: string[]
   dynamicTools?: Record<string, unknown>
+  approvalRequiredToolNames?: string[]
   canvasEnabled?: boolean
 }) {
   const {
@@ -81,10 +82,12 @@ export function createAgentModeAgent(params: {
     modelId = AGENT_MODEL_ID,
     pluginToolNames = [],
     dynamicTools = {},
+    approvalRequiredToolNames = [],
     canvasEnabled = false,
   } = params
 
   const enabledPlugins = new Set(pluginToolNames)
+  const approvalRequiredTools = new Set(approvalRequiredToolNames)
   const agentTools = {
     ask_user: tools.ask_user,
     github_repo: tools.github_repo,
@@ -134,6 +137,17 @@ export function createAgentModeAgent(params: {
     model: vertex.languageModel(modelId),
     instructions,
     tools: agentTools,
+    toolApproval: ({ toolCall }) => {
+      if (!toolCall || !approvalRequiredTools.has(toolCall.toolName)) {
+        return undefined
+      }
+      return {
+        type: "user-approval",
+        reason:
+          "Slack did not mark this action as read-only. Approve it before allowing changes.",
+      }
+    },
+    experimental_toolApprovalSecret: process.env.BETTER_AUTH_SECRET,
     // Same Canvas steering as normal chat (see app/api/chat/route.ts):
     // restrict step 0 of a build request to Canvas alone so the model
     // cannot hallucinate variant tool names, prune the echoed code from

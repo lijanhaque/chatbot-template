@@ -1,10 +1,38 @@
 import "server-only"
 
 import { drizzleAdapter } from "@better-auth/drizzle-adapter"
-import { betterAuth } from "better-auth"
+import { betterAuth, type BetterAuthOptions } from "better-auth"
 
 import { db } from "@/db"
-import { account, session, user, verification } from "@/db/schema"
+import {
+  account,
+  authRateLimit,
+  session,
+  user,
+  verification,
+} from "@/db/schema"
+import { sendAuthEmail } from "@/lib/auth-email"
+
+const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim()
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim()
+const githubClientId = process.env.GITHUB_OAUTH_CLIENT_ID?.trim()
+const githubClientSecret = process.env.GITHUB_OAUTH_CLIENT_SECRET?.trim()
+
+const socialProviders: NonNullable<BetterAuthOptions["socialProviders"]> = {}
+
+if (googleClientId && googleClientSecret) {
+  socialProviders.google = {
+    clientId: googleClientId,
+    clientSecret: googleClientSecret,
+  }
+}
+
+if (githubClientId && githubClientSecret) {
+  socialProviders.github = {
+    clientId: githubClientId,
+    clientSecret: githubClientSecret,
+  }
+}
 
 const secret = process.env.BETTER_AUTH_SECRET
 const configuredBaseURL = process.env.BETTER_AUTH_URL?.trim()
@@ -53,11 +81,35 @@ export const auth = betterAuth({
   },
   database: drizzleAdapter(db, {
     provider: "pg",
-    schema: { user, session, account, verification },
+    schema: { user, session, account, verification, rateLimit: authRateLimit },
   }),
+  rateLimit: {
+    enabled: true,
+    storage: "database",
+    window: 10,
+    max: 100,
+    customRules: {
+      "/sign-in/email": { window: 60, max: 5 },
+      "/sign-up/email": { window: 60, max: 5 },
+      "/request-password-reset": { window: 60, max: 3 },
+    },
+  },
+  socialProviders,
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
     maxPasswordLength: 128,
+    autoSignIn: true,
+    revokeSessionsOnPasswordReset: true,
+    resetPasswordTokenExpiresIn: 60 * 60,
+    sendResetPassword: async ({ user: recipient, url }) => {
+      await sendAuthEmail({
+        to: recipient.email,
+        subject: "Reset your Vertix password",
+        preview: "Use the link below to choose a new password.",
+        action: "Reset password",
+        url,
+      })
+    },
   },
 })

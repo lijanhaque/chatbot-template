@@ -18,7 +18,7 @@ A minimal chatbot template built with Next.js, the [AI SDK](https://ai-sdk.dev),
 - Personalized prompt suggestions generated with Gemini from recent chats and the currently enabled chat mode and tools
 - Optional Parallel web search and sandboxed Python code execution
 - GitHub App repository browsing with expandable file previews, issue search, and pull request summaries
-- Notion MCP integration with per-user OAuth, dynamic tool discovery, and approval for non-read-only actions
+- Notion, Slack, and Figma MCP integrations with per-user OAuth, dynamic tool discovery, and approval for actions not marked read-only
 - Human-in-the-loop questionnaire. The model can ask clarifying questions, answered with the shadcn questionnaire component
 
 ## Deploy
@@ -83,28 +83,65 @@ pnpm start
 
 ## Configuration
 
-| Env var                  | Required               | Description                                                                                            |
-| ------------------------ | ---------------------- | ------------------------------------------------------------------------------------------------------ |
-| `DATABASE_URL`           | Yes                    | Neon Postgres connection string.                                                                       |
-| `BETTER_AUTH_SECRET`     | Yes                    | Random server-only Better Auth secret; also protects the GitHub installation state and tool approvals. |
-| `BETTER_AUTH_URL`        | Yes                    | Canonical app URL, such as `http://localhost:3000` in development.                                     |
-| `SERVER_ACTION_ALLOWED_ORIGINS` | Proxy deployments | Optional comma-separated hostnames trusted for Server Actions when proxy headers do not match the browser origin. |
-| `BLOB_READ_WRITE_TOKEN`  | For uploads            | Vercel Blob token used for chat attachments.                                                           |
-| `AI_GATEWAY_API_KEY`     | Local dev only         | AI Gateway API key. Not needed on Vercel deployments using OIDC.                                       |
-| `OPENROUTER_API_KEY`     | OpenRouter models and Agent mode | API key used by the OpenRouter model choices and free-model research worker. |
-| `GOOGLE_GENERATIVE_AI_API_KEY` | Agent mode | Google AI Studio API key for the Gemini orchestrator and research worker. |
-| `PARALLEL_API_KEY`       | Parallel web search    | Optional server-only key; enables the Parallel search toggle in the chat composer.                     |
-| `VERCEL_OIDC_TOKEN`      | Python code execution  | Server-only Vercel OIDC token used to create isolated Vercel Sandboxes.                                |
-| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Stripe checkout | Public Stripe publishable key used by Embedded Checkout. |
-| `STRIPE_SECRET_KEY`     | Stripe billing         | Server-only Stripe secret key.                                                                         |
-| `STRIPE_WEBHOOK_SECRET` | Optional billing sync  | Server-only signing secret for `/api/stripe/webhook`; checkout itself does not require it.               |
-| `UPSTASH_REDIS_REST_URL` | Rate limiting          | REST URL for the Upstash Redis database used by request limits.                                        |
-| `UPSTASH_REDIS_REST_TOKEN` | Rate limiting        | Server-only REST token for Upstash Redis.                                                               |
-| `GITHUB_APP_ID`          | GitHub integration     | Numeric GitHub App ID; used to verify the app's installation.                                          |
-| `GITHUB_APP_SLUG`        | GitHub integration     | GitHub App slug used by the installation flow (for example, `vertexagentoop`).                         |
-| `GITHUB_APP_PRIVATE_KEY` | GitHub integration     | GitHub App RSA private key from **Private keys**. Server-only; escaped `\n` sequences are supported.   |
-| `GOOGLE_CLIENT_ID`       | Google Docs/Sheets     | OAuth 2.0 Web application client ID; server-only.                                                      |
-| `GOOGLE_CLIENT_SECRET`   | Google Docs/Sheets     | OAuth 2.0 Web application client secret; server-only.                                                  |
+| Env var                              | Required                              | Description                                                                                                       |
+| ------------------------------------ | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                       | Yes                                   | Neon Postgres connection string.                                                                                  |
+| `BETTER_AUTH_SECRET`                 | Yes                                   | Random server-only Better Auth secret; protects OAuth credentials, installation state, and tool approvals.       |
+| `BETTER_AUTH_URL`                    | Yes                                   | Canonical app URL, such as `http://localhost:3000` in development; used to derive MCP OAuth callbacks.             |
+| `RESEND_API_KEY`                     | Password reset emails                 | Server-only Resend API key for password reset emails.                                                             |
+| `AUTH_EMAIL_FROM`                    | Password reset emails                 | Sender identity on a domain verified with Resend, for example `Vertix <auth@example.com>`.                        |
+| `SERVER_ACTION_ALLOWED_ORIGINS`      | Proxy deployments                     | Optional comma-separated hostnames trusted for Server Actions when proxy headers do not match the browser origin. |
+| `BLOB_READ_WRITE_TOKEN`              | For uploads                           | Vercel Blob token used for chat attachments.                                                                      |
+| `AI_GATEWAY_API_KEY`                 | Local dev only                        | AI Gateway API key. Not needed on Vercel deployments using OIDC.                                                  |
+| `OPENROUTER_API_KEY`                 | OpenRouter models and Agent mode      | API key used by the OpenRouter model choices and free-model research worker.                                      |
+| `GOOGLE_GENERATIVE_AI_API_KEY`       | Agent mode                            | Google AI Studio API key for the Gemini orchestrator and research worker.                                         |
+| `PARALLEL_API_KEY`                   | Parallel web search                   | Optional server-only key; enables the Parallel search toggle in the chat composer.                                |
+| `VERCEL_OIDC_TOKEN`                  | Python code execution                 | Server-only Vercel OIDC token used to create isolated Vercel Sandboxes.                                           |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Stripe checkout                       | Public Stripe publishable key used by Embedded Checkout.                                                          |
+| `STRIPE_SECRET_KEY`                  | Stripe billing                        | Server-only Stripe secret key.                                                                                    |
+| `STRIPE_WEBHOOK_SECRET`              | Optional billing sync                 | Server-only signing secret for `/api/stripe/webhook`; checkout itself does not require it.                        |
+| `UPSTASH_REDIS_REST_URL`             | Rate limiting                         | REST URL for the Upstash Redis database used by request limits.                                                   |
+| `UPSTASH_REDIS_REST_TOKEN`           | Rate limiting                         | Server-only REST token for Upstash Redis.                                                                         |
+| `GITHUB_APP_ID`                      | GitHub integration                    | Numeric GitHub App ID; used to verify the app's installation.                                                     |
+| `GITHUB_APP_SLUG`                    | GitHub integration                    | GitHub App slug used by the installation flow (for example, `vertexagentoop`).                                    |
+| `GITHUB_APP_PRIVATE_KEY`             | GitHub integration                    | GitHub App RSA private key from **Private keys**. Server-only; escaped `\n` sequences are supported.              |
+| `GOOGLE_CLIENT_ID`                   | Google sign-in and Google Docs/Sheets | OAuth 2.0 Web application client ID; server-only.                                                                 |
+| `GOOGLE_CLIENT_SECRET`               | Google sign-in and Google Docs/Sheets | OAuth 2.0 Web application client secret; server-only.                                                             |
+| `SLACK_CLIENT_ID`                    | Slack MCP integration                 | Client ID for a Slack internal or Marketplace app registered for Slack MCP. Server-only.                         |
+| `SLACK_CLIENT_SECRET`                | Slack MCP integration                 | Client secret for the Slack app; stored server-side and used for confidential OAuth.                             |
+| `GITHUB_OAUTH_CLIENT_ID`             | GitHub sign-in                        | OAuth App client ID; separate from the GitHub App used for repository integration.                                |
+| `GITHUB_OAUTH_CLIENT_SECRET`         | GitHub sign-in                        | OAuth App client secret; server-only and separate from the GitHub App private key.                                |
+
+### Authentication providers and email
+
+Email/password accounts can sign up and sign in directly with their password;
+email verification and magic-link sign-in are currently disabled. Password
+reset remains available. Configure `RESEND_API_KEY` and `AUTH_EMAIL_FROM` with
+a sender address on a domain verified by Resend to enable password reset
+emails.
+
+Google sign-in uses the same server-side `GOOGLE_CLIENT_ID` and
+`GOOGLE_CLIENT_SECRET` as the Google Docs/Sheets integration. Add these Better
+Auth callback URLs to the OAuth client in addition to the integration callback:
+
+- Local development: `http://localhost:3000/api/auth/callback/google`
+- Deployment: `https://<your-app-domain>/api/auth/callback/google`
+
+GitHub sign-in is a separate **GitHub OAuth App** from the GitHub App used for
+repository access. Set `GITHUB_OAUTH_CLIENT_ID` and
+`GITHUB_OAUTH_CLIENT_SECRET`, then register these callback URLs:
+
+- Local development: `http://localhost:3000/api/auth/callback/github`
+- Deployment: `https://<your-app-domain>/api/auth/callback/github`
+
+Set `BETTER_AUTH_URL` to the canonical deployment origin. Run `pnpm db:migrate`
+after updating to create the persistent Better Auth rate-limit table.
+
+Slack MCP requires a Slack internal or Marketplace app because Slack does not
+support dynamic client registration for its MCP server. Configure
+`SLACK_CLIENT_ID` and `SLACK_CLIENT_SECRET` on the server; see **Connect Slack**
+below for the full setup. Unlike Notion, Slack requires these app credentials
+for OAuth.
 
 ### Subscriptions and rate limits
 
@@ -121,9 +158,9 @@ and other later subscription changes. Redis uses `Redis.fromEnv()`, which reads
 
 | Plan | Daily token budget | New chats per UTC day | Chat requests per 5 hours |
 | ---- | -----------------: | --------------------: | ------------------------: |
-| Free | 100,000 | 20 | 15 |
-| Pro  | 300,000 | 75 | 45 |
-| Max  | 1,500,000 | 300 | 225 |
+| Free |            100,000 |                    20 |                        15 |
+| Pro  |            300,000 |                    75 |                        45 |
+| Max  |          1,500,000 |                   300 |                       225 |
 
 Chat also has per-minute burst limits (6/20/40 requests by tier); prompt
 suggestions have separate per-minute limits (5/10/20). Daily token and new-chat
@@ -198,7 +235,8 @@ Create a **GitHub App**, not a GitHub OAuth App. The integration uses GitHub App
 
 This installation-based integration does not need a GitHub OAuth client ID or secret. The RSA private key is the credential used to sign short-lived App JWTs; generate it under **Private keys** in the GitHub App settings and store it as `GITHUB_APP_PRIVATE_KEY`. The app stores installation IDs and account metadata, not installation access tokens. It mints narrowly permissioned short-lived installation tokens server-side for each tool action. Repository lookups, issue search and labeling, pull request summaries, and repository file/branch/commit lookups are available through the selected plugins. Repository file paths can be listed and file contents are shown in expandable previews in chat; previews are marked when truncated. The app can only read repositories selected for its installation. If token creation fails with HTTP 422 after changing app permissions, approve the permission update for the installation (or reconnect/reinstall the app) and try again. Issue label changes require explicit approval. **Disconnect** removes the installation link from this app; uninstall the GitHub App in GitHub settings to revoke its repository access.
 
-If you later add GitHub OAuth sign-in, that is a separate flow: set an OAuth **Callback URL**, request only the required user scopes, and store its **Client secret** server-side in a separate variable. Never use the PEM private key as an OAuth client secret.
+GitHub OAuth sign-in is configured separately from this installation flow.
+Never use the GitHub App PEM private key as an OAuth client secret.
 
 ## Connect Google Docs and Sheets
 
@@ -206,6 +244,7 @@ If you later add GitHub OAuth sign-in, that is a separate flow: set an OAuth **C
 2. Create an OAuth client ID with application type **Web application**. Add this exact URI under **Authorized redirect URIs**:
    - Local development: `http://localhost:3000/api/integrations/google/callback`
    - Deployment: `https://<your-app-domain>/api/integrations/google/callback`
+   - Google sign-in: `http://localhost:3000/api/auth/callback/google` and `https://<your-app-domain>/api/auth/callback/google`
 
    Use the same origin as `BETTER_AUTH_URL`. An authorized JavaScript origin is not required for this server-side OAuth flow.
 
@@ -222,6 +261,63 @@ The Google tools read Docs and Sheets by their IDs (the ID is in the file URL), 
 4. Select **Notion workspace** to enable its tools in standard chat. The app discovers tool schemas from `https://mcp.notion.com/mcp` for each selected request. Tools that Notion does not explicitly mark read-only require approval in chat.
 
 The MCP OAuth tokens, client registration, PKCE verifier, and authorization state are encrypted in the database with `BETTER_AUTH_SECRET`. Changing that secret requires reconnecting Notion. Disconnecting removes the saved credentials from this app; to revoke the grant itself, remove the connected client in Notion settings. Notion MCP and OAuth details are documented in the [Notion MCP setup guide](https://developers.notion.com/guides/mcp/get-started-with-mcp) and [AI SDK MCP guide](https://ai-sdk.dev/docs/ai-sdk-core/mcp-tools).
+
+## Connect Slack
+
+Slack's hosted MCP server does not support Dynamic Client Registration (DCR),
+unlike Notion's MCP server. Slack requires every MCP client to identify itself
+as a registered Slack app, so the app's client ID and secret are needed to
+start OAuth. They identify this application; each user still authorizes their
+own Slack account separately.
+
+1. Create a Slack **internal** or **Marketplace** app. Slack MCP does not accept
+   unlisted apps.
+2. Add the OAuth redirect URL
+   `https://<your-app-domain>/api/integrations/slack/callback` in the Slack
+   app's OAuth settings. For local development, use
+   `http://localhost:3000/api/integrations/slack/callback`.
+3. Configure `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`, `BETTER_AUTH_SECRET`,
+   and `BETTER_AUTH_URL` as server-only environment variables. Do not expose the
+   client secret through a `NEXT_PUBLIC_*` variable.
+4. Enable the user-token scopes needed by the Slack MCP tools you intend to
+   use, then sign in to the app and choose **Connect Slack** from **Browse
+   plugins**. Slack workspace administrators may need to approve the app.
+
+The app's client ID and secret stay in server environment variables. After
+authorization, each user's access and refresh tokens, OAuth metadata, and PKCE
+verifier are encrypted with `BETTER_AUTH_SECRET` and stored in that user's
+`slack_connections` database row. Changing `BETTER_AUTH_SECRET` requires users
+to reconnect Slack. Disconnecting removes the saved tokens from this app; use
+Slack's app settings to revoke the grant. See Slack's
+[MCP server OAuth documentation](https://docs.slack.dev/ai/slack-mcp-server#authentication)
+and the [AI SDK MCP guide](https://ai-sdk.dev/docs/ai-sdk-core/mcp-tools).
+
+## Connect Figma
+
+Figma MCP uses OAuth with PKCE and dynamic client registration. No Figma client
+ID or client secret is needed. The callback URL is registered during OAuth and
+is derived from `BETTER_AUTH_URL` as
+`/api/integrations/figma/callback`.
+
+1. Make sure `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` are set on the server.
+   The secret encrypts each user's OAuth credentials in the database.
+   Apply pending schema changes with `pnpm db:migrate` so the
+   `figma_connections` table exists.
+2. Figma currently allows only clients listed in its MCP catalog to connect.
+   Request catalog access for this app using Figma's
+   [remote MCP setup guide](https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/)
+   before attempting the OAuth flow.
+3. Sign in, open **Browse plugins**, choose **Figma**, then select **Connect**.
+   Sign in to Figma and approve access.
+4. Select **Figma design files** to enable the tools discovered from
+   `https://mcp.figma.com/mcp`. Tools Figma does not explicitly mark read-only
+   require approval in chat.
+
+The app encrypts OAuth tokens, client registration, server metadata, and the
+PKCE verifier with `BETTER_AUTH_SECRET`. Changing that secret requires users
+to reconnect Figma. Disconnecting removes the saved credentials from this app;
+revoke the grant from your Figma account settings if you also want to remove
+the authorization there.
 
 ## Security
 

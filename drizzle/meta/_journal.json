@@ -64,6 +64,27 @@
       "when": 1797935065890,
       "tag": "0008_blushing_fabian_cortez",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798453142191,
+      "tag": "0009_slow_lizard",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798454361339,
+      "tag": "0010_outstanding_norman_osborn",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798456531961,
+      "tag": "0011_foamy_vivisector",
+      "breakpoints": true
     }
   ]
 }

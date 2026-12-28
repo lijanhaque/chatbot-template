@@ -47,6 +47,18 @@ export default async function Page({
         ? query.integrationError
         : "connected"
       : null
+  const slackConnectionResult =
+    query.integration === "slack"
+      ? typeof query.integrationError === "string"
+        ? query.integrationError
+        : "connected"
+      : null
+  const figmaConnectionResult =
+    query.integration === "figma"
+      ? typeof query.integrationError === "string"
+        ? query.integrationError
+        : "connected"
+      : null
   if (!session) {
     return (
       <Chat
@@ -56,6 +68,8 @@ export default async function Page({
         githubConnectionResult={githubConnectionResult}
         googleConnectionResult={googleConnectionResult}
         notionConnectionResult={notionConnectionResult}
+        slackConnectionResult={slackConnectionResult}
+        figmaConnectionResult={figmaConnectionResult}
         parallelSearchConfigured={parallelSearchConfigured}
         webSearchConfigured={webSearchConfigured}
         codeExecutionConfigured={codeExecutionConfigured}
@@ -77,6 +91,8 @@ export default async function Page({
       githubConnectionResult={githubConnectionResult}
       googleConnectionResult={googleConnectionResult}
       notionConnectionResult={notionConnectionResult}
+      slackConnectionResult={slackConnectionResult}
+      figmaConnectionResult={figmaConnectionResult}
       parallelSearchConfigured={parallelSearchConfigured}
       webSearchConfigured={webSearchConfigured}
       codeExecutionConfigured={codeExecutionConfigured}
