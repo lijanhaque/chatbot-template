@@ -5,7 +5,7 @@ const MAX_HTML_CHARACTERS = 60_000
 
 export const createCanvas = tool({
   description:
-    "Create a visual canvas artifact: a self-contained HTML page (styled tables, comparison grids, charts drawn with CSS/SVG, diagrams, mockups) rendered as a live preview in the chat. Use for visual deliverables the user should see, not just read. Scripts do not run in the preview, so build it with inline HTML/CSS/SVG only — no JavaScript frameworks, no external assets. For downloadable documents use generate_file instead.",
+    "Create a visual canvas artifact: a self-contained HTML page (document previews, styled tables, comparison grids, diagrams, timelines, mockups) rendered as a live preview in the chat. Use for visual deliverables the user should see, not just read. Scripts do not run in the preview, so build it with inline HTML/CSS/SVG only — no JavaScript frameworks, no external assets. Use create_chart for numeric bar or line charts. For downloadable documents use generate_file instead.",
   inputSchema: z.object({
     title: z
       .string()

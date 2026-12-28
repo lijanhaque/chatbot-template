@@ -12,6 +12,7 @@ import { createGitHubIssuesTool } from "./github_issues"
 import { createGitHubPullRequestsTool } from "./github_pull_requests"
 import { createGitHubRepositoryTool } from "./github_repository"
 import { createGenerateFileTool } from "./generate_file"
+import { createChart } from "./create_chart"
 import { presentReport } from "./present_report"
 import { createResearchTool } from "./research"
 import { getSupermemoryTools } from "./supermemory"
@@ -40,6 +41,7 @@ type ChatTools = typeof baseTools & {
   create_canvas: typeof createCanvas
   create_react_canvas: CreateReactCanvasTool
   present_report: typeof presentReport
+  create_chart: typeof createChart
 } & {
   web_search?: ReturnType<typeof getWebSearch>
   parallel_search?: ReturnType<typeof getParallelTools>["parallel_search"]
@@ -87,6 +89,7 @@ export function getTools(
     // Fresh instance per request so its one-call guard resets each turn.
     create_react_canvas: createReactCanvasTool(),
     present_report: presentReport,
+    create_chart: createChart,
     ...parallelTools,
     ...(isWebSearchConfigured() ? { web_search: getWebSearch() } : {}),
     executeCode: getCodeExecutionTool(),
@@ -203,4 +206,9 @@ export type ReactCanvasToolPart = Extract<
 export type PresentReportToolPart = Extract<
   ChatMessagePart,
   { type: "tool-present_report" }
+>
+
+export type ChartToolPart = Extract<
+  ChatMessagePart,
+  { type: "tool-create_chart" }
 >

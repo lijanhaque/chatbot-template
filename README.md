@@ -15,7 +15,8 @@ A minimal chatbot template built with Next.js, the [AI SDK](https://ai-sdk.dev),
 - Web search via each provider's built-in search tool
 - Agent Skills for reusable code review, deep research, and technical writing instructions
 - Agent mode with bounded multi-step research, parallel research workers, source verification, and current official AI SDK documentation lookup when relevant
-- Personalized prompt suggestions generated with Gemini from recent chats and the currently enabled chat mode and tools
+- Personalized chat suggestions generated with Gemini from recent prompts and enabled tools; projects use deterministic prompts based on source availability
+- Structured analysis reports, accessible bar/line chart cards, and sandboxed diagram/document previews in standard and project chats
 - Optional Parallel web search and sandboxed Python code execution
 - GitHub App repository browsing with expandable file previews, issue search, and pull request summaries
 - Notion, Slack, and Figma MCP integrations with per-user OAuth, dynamic tool discovery, and approval for actions not marked read-only
@@ -346,6 +347,8 @@ Assistant messages are a list of typed parts. [components/chat-message.tsx](comp
 | GitHub App tools                                 | [github-plugin-part.tsx](components/parts/github-plugin-part.tsx) | Issue and pull request results, repository paths, and expandable source-file previews.                                                       |
 | `tool-parallel_search` / `tool-parallel_extract` | [parallel-web-part.tsx](components/parts/parallel-web-part.tsx)   | Parallel search results and page extraction, including source links and excerpts.                                                            |
 | `tool-ask_user`                                  | [ask-user-part.tsx](components/parts/ask-user-part.tsx)           | The answered questions inline. Pending questions render in [question-card.tsx](components/question-card.tsx), pinned to the scroller bottom. |
+| `tool-create_chart`                              | [chart-part.tsx](components/parts/chart-part.tsx)                 | Streaming progress, an accessible bar/line chart, and an expandable data table.                                                        |
+| `tool-create_canvas` / `tool-present_report`     | [agent-tools-part.tsx](components/parts/agent-tools-part.tsx)     | Sandboxed HTML previews and structured analysis reports with Markdown, HTML, and JSON downloads.                                      |
 | `source-url`                                     | [sources-part.tsx](components/parts/sources-part.tsx)             | Web search citations, deduped into a "Searched N websites" drawer once the message finishes streaming.                                       |
 
 Tool parts move through states as the stream progresses — `input-streaming` → `input-available` → `output-available` (or `output-error`) — and each component switches on `part.state` to show progress, results, and failures.

@@ -3,12 +3,7 @@ import "server-only"
 import { and, desc, eq, ne } from "drizzle-orm"
 
 import { db } from "@/db"
-import {
-  conversations,
-  messages,
-  projectSources,
-  projects,
-} from "@/db/schema"
+import { conversations, messages, projectSources, projects } from "@/db/schema"
 
 export const projectMemoryModes = ["sources", "project"] as const
 export type ProjectMemoryMode = (typeof projectMemoryModes)[number]
@@ -54,6 +49,42 @@ export async function getProject(userId: string, projectId: string) {
     .limit(1)
 
   return project ? toProjectRecord(project) : null
+}
+
+export async function getProjectSourcePathnames(
+  userId: string,
+  projectId: string
+) {
+  const rows = await db
+    .select({ pathname: projectSources.pathname })
+    .from(projectSources)
+    .where(
+      and(
+        eq(projectSources.userId, userId),
+        eq(projectSources.projectId, projectId)
+      )
+    )
+
+  return rows.map((row) => row.pathname)
+}
+
+export async function deleteProject(
+  userId: string,
+  projectId: string,
+  expectedName: string
+) {
+  const [project] = await db
+    .delete(projects)
+    .where(
+      and(
+        eq(projects.id, projectId),
+        eq(projects.userId, userId),
+        eq(projects.name, expectedName)
+      )
+    )
+    .returning({ id: projects.id })
+
+  return project ?? null
 }
 
 export async function createProject(
