@@ -41,6 +41,12 @@ export default async function Page({
         ? query.integrationError
         : "connected"
       : null
+  const googleMcpConnectionResult =
+    query.integration === "google-mcp"
+      ? typeof query.integrationError === "string"
+        ? query.integrationError
+        : "connected"
+      : null
   const notionConnectionResult =
     query.integration === "notion"
       ? typeof query.integrationError === "string"
@@ -67,6 +73,7 @@ export default async function Page({
         initialSuggestions={suggestions}
         githubConnectionResult={githubConnectionResult}
         googleConnectionResult={googleConnectionResult}
+        googleMcpConnectionResult={googleMcpConnectionResult}
         notionConnectionResult={notionConnectionResult}
         slackConnectionResult={slackConnectionResult}
         figmaConnectionResult={figmaConnectionResult}
@@ -90,6 +97,7 @@ export default async function Page({
       initialSuggestions={suggestions}
       githubConnectionResult={githubConnectionResult}
       googleConnectionResult={googleConnectionResult}
+      googleMcpConnectionResult={googleMcpConnectionResult}
       notionConnectionResult={notionConnectionResult}
       slackConnectionResult={slackConnectionResult}
       figmaConnectionResult={figmaConnectionResult}

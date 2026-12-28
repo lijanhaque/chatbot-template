@@ -383,6 +383,20 @@ export const googleConnections = pgTable("google_connections", {
     .defaultNow(),
 })
 
+export const googleMcpConnections = pgTable("google_mcp_connections", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  email: text("email").notNull(),
+  encryptedRefreshToken: text("encrypted_refresh_token").notNull(),
+  connectedAt: timestamp("connected_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+})
+
 export const notionConnections = pgTable("notion_connections", {
   userId: text("user_id")
     .primaryKey()
@@ -452,6 +466,7 @@ export const userRelations = relations(user, ({ many, one }) => ({
   projects: many(projects),
   githubInstallations: many(githubInstallations),
   googleConnection: one(googleConnections),
+  googleMcpConnection: one(googleMcpConnections),
   notionConnection: one(notionConnections),
   slackConnection: one(slackConnections),
   figmaConnection: one(figmaConnections),

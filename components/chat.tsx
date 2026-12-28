@@ -41,6 +41,7 @@ import {
 
 import { deleteBulkUserChats, deleteUserChat } from "@/app/action"
 import {
+  type ImageGenerationOptions,
   resolveChatModelId,
   type GatewayModel,
 } from "@/lib/models"
@@ -148,6 +149,16 @@ type ProjectTab = "chats" | "sources"
 
 const EMPTY_CONVERSATIONS: ConversationSummary[] = []
 const EMPTY_PLUGIN_IDS: PluginId[] = []
+const DEFAULT_IMAGE_GENERATION_OPTIONS: ImageGenerationOptions = {
+  aspectRatio: "1:1",
+  imageSize: "1K",
+}
+
+function getImageGenerationRequestOptions(
+  options: ImageGenerationOptions
+) {
+  return { imageGeneration: options }
+}
 
 function ConversationHistoryItem({
   conversation,
@@ -420,6 +431,7 @@ export function Chat({
   initialUsage = null,
   githubConnectionResult,
   googleConnectionResult,
+  googleMcpConnectionResult,
   notionConnectionResult,
   slackConnectionResult,
   figmaConnectionResult,
@@ -449,6 +461,7 @@ export function Chat({
   initialUsage?: ChatUsage | null
   githubConnectionResult?: string | null
   googleConnectionResult?: string | null
+  googleMcpConnectionResult?: string | null
   notionConnectionResult?: string | null
   slackConnectionResult?: string | null
   figmaConnectionResult?: string | null
@@ -485,9 +498,7 @@ export function Chat({
     (nextOpen: React.SetStateAction<boolean>) => {
       setSidebarPreference((currentPreference) => {
         const currentOpen = currentPreference ?? isDesktop
-        return typeof nextOpen === "function"
-          ? nextOpen(currentOpen)
-          : nextOpen
+        return typeof nextOpen === "function" ? nextOpen(currentOpen) : nextOpen
       })
     },
     [isDesktop]
@@ -496,6 +507,7 @@ export function Chat({
     Boolean(
       githubConnectionResult ||
       googleConnectionResult ||
+      googleMcpConnectionResult ||
       notionConnectionResult ||
       slackConnectionResult ||
       figmaConnectionResult
@@ -531,6 +543,8 @@ export function Chat({
   const [activeSkillIds, setActiveSkillIds] = React.useState<AgentSkillId[]>([])
   const [isSkillDialogOpen, setIsSkillDialogOpen] = React.useState(false)
   const [canvasEnabled, setCanvasEnabled] = React.useState(false)
+  const [imageGenerationOptions, setImageGenerationOptions] =
+    React.useState<ImageGenerationOptions>(DEFAULT_IMAGE_GENERATION_OPTIONS)
   const [hiddenConversationIds, setHiddenConversationIds] = React.useState<
     string[]
   >([])
@@ -682,6 +696,7 @@ export function Chat({
       options: {
         body: {
           model: effectiveModel,
+          ...getImageGenerationRequestOptions(imageGenerationOptions),
           agentMode: agentModeEnabled,
           skillIds: activeSkillIds,
           conversationId: activeConversationId,
@@ -726,7 +741,8 @@ export function Chat({
     useWebSearch = webSearchEnabled,
     useCodeExecution = codeExecutionEnabled,
     useAgentMode = agentModeEnabled,
-    useCanvas = canvasEnabled
+    useCanvas = canvasEnabled,
+    imageGeneration = imageGenerationOptions
   ) {
     if (!user) {
       router.push("/login")
@@ -748,15 +764,17 @@ export function Chat({
     }
     setActivePluginIds(pluginIds)
     setConversationError("")
+    const requestModel = resolveChatModelId({
+      modelId: resolvedModel,
+      agentMode: useAgentMode,
+      canvasEnabled: useCanvas,
+    })
     return sendMessage(
       { text, files },
       {
         body: {
-          model: resolveChatModelId({
-            modelId: resolvedModel,
-            agentMode: useAgentMode,
-            canvasEnabled: useCanvas,
-          }),
+          model: requestModel,
+          ...getImageGenerationRequestOptions(imageGeneration),
           agentMode: useAgentMode,
           skillIds: activeSkillIds,
           conversationId,
@@ -786,6 +804,7 @@ export function Chat({
       {
         body: {
           model: effectiveModel,
+          ...getImageGenerationRequestOptions(imageGenerationOptions),
           agentMode: agentModeEnabled,
           skillIds: activeSkillIds,
           conversationId: activeConversationId,
@@ -1589,6 +1608,26 @@ export function Chat({
                           isStreaming={isBusy && message.id === lastMessage?.id}
                           onToolApproval={respondToToolApproval}
                           onQuestionSubmit={submitTextQuestionnaire}
+                          onRegenerateImage={
+                            !isBusy
+                              ? ({ prompt, aspectRatio, imageSize }) => {
+                                  const options = { aspectRatio, imageSize }
+                                  setImageGenerationOptions(options)
+                                  void sendPrompt(
+                                    `Generate an image using the generate_image tool. Use exactly this image prompt:\n\n${prompt}`,
+                                    [],
+                                    false,
+                                    activePluginIds,
+                                    parallelSearchEnabled,
+                                    webSearchEnabled,
+                                    codeExecutionEnabled,
+                                    agentModeEnabled,
+                                    canvasEnabled,
+                                    options
+                                  )
+                                }
+                              : undefined
+                          }
                           onRetry={
                             !isBusy && message.id === lastMessage?.id
                               ? () =>
@@ -1596,6 +1635,9 @@ export function Chat({
                                     messageId: message.id,
                                     body: {
                                       model: effectiveModel,
+                                      ...getImageGenerationRequestOptions(
+                                        imageGenerationOptions
+                                      ),
                                       agentMode: agentModeEnabled,
                                       conversationId: activeConversationId,
                                       ...(projectId ? { projectId } : {}),
@@ -1644,6 +1686,9 @@ export function Chat({
                           options: {
                             body: {
                               model: effectiveModel,
+                              ...getImageGenerationRequestOptions(
+                                imageGenerationOptions
+                              ),
                               agentMode: agentModeEnabled,
                               conversationId: activeConversationId,
                               ...(projectId ? { projectId } : {}),
@@ -1682,6 +1727,7 @@ export function Chat({
               onRequireAuth={() => router.push("/login")}
               githubConnectionResult={githubConnectionResult}
               googleConnectionResult={googleConnectionResult}
+              googleMcpConnectionResult={googleMcpConnectionResult}
               notionConnectionResult={notionConnectionResult}
               slackConnectionResult={slackConnectionResult}
               figmaConnectionResult={figmaConnectionResult}
@@ -1741,11 +1787,7 @@ export function Chat({
                   <Suggestions
                     suggestions={visibleSuggestions}
                     onSelect={(suggestion) =>
-                      sendPrompt(
-                        suggestion.prompt,
-                        [],
-                        suggestion.askUserFirst
-                      )
+                      sendPrompt(suggestion.prompt, [], suggestion.askUserFirst)
                     }
                   />
                 )}

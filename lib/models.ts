@@ -6,6 +6,29 @@
 
 // Vertex model aliases. Native provider IDs are resolved in lib/vertex.ts.
 // The first entry is the default model.
+export const IMAGE_ASPECT_RATIOS = [
+  "1:1",
+  "2:3",
+  "3:2",
+  "3:4",
+  "4:3",
+  "4:5",
+  "5:4",
+  "9:16",
+  "16:9",
+  "1:8",
+  "8:1",
+  "1:4",
+  "4:1",
+] as const
+
+export const IMAGE_SIZES = ["512", "1K", "2K", "4K"] as const
+
+export type ImageGenerationOptions = {
+  aspectRatio: (typeof IMAGE_ASPECT_RATIOS)[number]
+  imageSize: (typeof IMAGE_SIZES)[number]
+}
+
 export const MODELS = [
   {
     id: "google-gemini-3.5-flash-lite",
@@ -23,7 +46,6 @@ export const MODELS = [
   { id: "google-gemini-4-hydrogen", name: "Google Gemini 4 Hydrogen" },
   { id: "google-gemini-4-helium", name: "Google Gemini 4 Helium" },
   { id: "google-gemini-4-neon", name: "Google Gemini 4 Neon" },
-
   { id: "groq-gpt-oss-20b", name: "Groq GPT OSS 20B" },
   { id: "groq-gpt-oss-120b", name: "Groq GPT OSS 120B" },
   { id: "groq-qwen3.8-27b", name: "Groq Qwen 3.8 27B" },

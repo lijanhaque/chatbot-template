@@ -10,29 +10,19 @@ import {
   CheckIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
-  CircleDotIcon,
   FileIcon,
-  FolderGit2Icon,
-  GitPullRequestIcon,
   GlobeIcon,
   SearchIcon,
   TerminalIcon,
   XIcon,
   Loader2,
-  Slack,
-  siDiscord,
-  siFigma,
-  siGithub,
-  siNotion,
-  type Coolicon,
 } from "@/components/coolicons"
 import type { FileUIPart } from "ai"
 import { Dialog } from "@base-ui/react/dialog"
 import { Popover } from "@base-ui/react/popover"
-import { siGoogledrive, siJira } from "simple-icons"
-import type { SimpleIcon } from "simple-icons"
 
-import { type GatewayModel } from "@/lib/models"
+import { BrandIcon, type BrandName } from "@/components/brand-icon"
+import type { GatewayModel } from "@/lib/models"
 import { cn } from "@/lib/utils"
 import { type PluginId } from "@/tools"
 import { ModelSelect } from "@/components/model-select"
@@ -59,19 +49,16 @@ const githubPlugins = [
     id: "github-issues",
     name: "Issue triage",
     description: "Search, label, and summarize repository issues.",
-    icon: CircleDotIcon,
   },
   {
     id: "github-pull-requests",
     name: "Pull request reviews",
     description: "Review changes and track pull request status.",
-    icon: GitPullRequestIcon,
   },
   {
     id: "github-repositories",
     name: "Repository insights",
     description: "Explore repository files, branches, and commits.",
-    icon: FolderGit2Icon,
   },
 ] as const
 
@@ -80,13 +67,21 @@ const googlePlugins = [
     id: "google-docs",
     name: "Google Docs",
     description: "Read, create, or append text to your documents.",
-    icon: FileIcon,
   },
   {
     id: "google-sheets",
     name: "Google Sheets",
     description: "Read, create, update, or append spreadsheet data.",
-    icon: FileIcon,
+  },
+  {
+    id: "gmail",
+    name: "Gmail",
+    description: "Search, read, draft, send, and manage email with approval.",
+  },
+  {
+    id: "google-drive",
+    name: "Google Drive",
+    description: "Search, read, create, update, and organize Drive files.",
   },
 ] as const
 
@@ -95,7 +90,6 @@ const notionPlugins = [
     id: "notion",
     name: "Notion workspace",
     description: "Search, read, and update your Notion pages and databases.",
-    icon: FileIcon,
   },
 ] as const
 
@@ -104,7 +98,6 @@ const slackPlugins = [
     id: "slack",
     name: "Slack workspace",
     description: "Search and work with conversations in your Slack workspace.",
-    icon: Slack,
   },
 ] as const
 
@@ -113,7 +106,6 @@ const figmaPlugins = [
     id: "figma",
     name: "Figma design files",
     description: "Explore designs, components, and variables in Figma.",
-    icon: AppWindowIcon,
   },
 ] as const
 
@@ -126,6 +118,7 @@ const pluginTools = [
 ]
 
 const googleIntegrations = ["google-docs", "google-sheets"] as const
+const googleMcpIntegrations = ["gmail", "google-drive"] as const
 const notionIntegrations = ["notion"] as const
 const slackIntegrations = ["slack"] as const
 const figmaIntegrations = ["figma"] as const
@@ -136,21 +129,24 @@ const integrations = [
     name: "GitHub",
     description:
       "Search issues, review pull requests, and explore repositories.",
-    logo: siGithub,
+    available: true,
+  },
+  {
+    id: "gmail",
+    name: "Gmail",
+    description: "Search and work with your Gmail messages and drafts.",
     available: true,
   },
   {
     id: "google-docs",
     name: "Google Docs",
     description: "Read, create, and update your Google Docs.",
-    logo: siGoogledrive,
     available: true,
   },
   {
     id: "google-sheets",
     name: "Google Sheets",
     description: "Read and update your Google Sheets.",
-    logo: siGoogledrive,
     available: true,
   },
   {
@@ -163,35 +159,30 @@ const integrations = [
     id: "notion",
     name: "Notion",
     description: "Search, read, and update your Notion pages and databases.",
-    logo: siNotion,
     available: true,
   },
   {
     id: "google-drive",
     name: "Google Drive",
-    description: "Find and use files from Google Drive.",
-    logo: siGoogledrive,
-    available: false,
+    description: "Search, read, and work with files in Google Drive.",
+    available: true,
   },
   {
     id: "jira",
     name: "Jira",
     description: "Work with issues and projects in Jira.",
-    logo: siJira,
     available: false,
   },
   {
     id: "discord",
     name: "Discord",
     description: "Connect your Discord communities and conversations.",
-    logo: siDiscord,
     available: false,
   },
   {
     id: "figma",
     name: "Figma",
     description: "Explore your Figma designs and files.",
-    logo: siFigma,
     available: true,
   },
 ] as const
@@ -200,56 +191,47 @@ type IntegrationId =
   | "github"
   | "google-docs"
   | "google-sheets"
+  | "gmail"
   | "slack"
   | "notion"
   | "figma"
   | "google-drive"
   | "jira"
   | "discord"
-  | "figma"
-
-const cooliconIntegrationLogos: Partial<Record<IntegrationId, Coolicon>> = {
-  github: siGithub,
-  notion: siNotion,
-  discord: siDiscord,
-  figma: siFigma,
-}
-
-const simpleIconIntegrationLogos: Partial<Record<IntegrationId, SimpleIcon>> = {
-  "google-docs": siGoogledrive,
-  "google-sheets": siGoogledrive,
-  "google-drive": siGoogledrive,
-  jira: siJira,
-}
 
 function IntegrationLogo({
   integrationId,
   name,
+  size = 20,
 }: {
   integrationId: IntegrationId
   name: string
+  size?: number
 }) {
-  const CooliconLogo = cooliconIntegrationLogos[integrationId]
-  if (CooliconLogo) {
-    return <CooliconLogo size={20} title={`${name} logo`} />
-  }
+  return <BrandIcon brand={integrationId} size={size} title={`${name} logo`} />
+}
 
-  const logo = simpleIconIntegrationLogos[integrationId]
-  if (!logo) {
-    return <Slack className="size-5" aria-hidden="true" />
-  }
+const pluginToolBrands: Record<PluginId, BrandName> = {
+  "github-issues": "github",
+  "github-pull-requests": "github",
+  "github-repositories": "github",
+  "google-docs": "google-docs",
+  "google-sheets": "google-sheets",
+  gmail: "gmail",
+  "google-drive": "google-drive",
+  notion: "notion",
+  slack: "slack",
+  figma: "figma",
+}
 
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="size-5"
-      fill={`#${logo.hex}`}
-      aria-label={`${name} logo`}
-      role="img"
-    >
-      <path d={logo.path} />
-    </svg>
-  )
+function PluginToolLogo({
+  pluginId,
+  size = 16,
+}: {
+  pluginId: PluginId
+  size?: number
+}) {
+  return <BrandIcon brand={pluginToolBrands[pluginId]} size={size} />
 }
 
 type GitHubInstallation = {
@@ -324,6 +306,25 @@ function isGoogleConnection(value: unknown): value is GoogleConnection {
     typeof value.email === "string" &&
     typeof value.connectedAt === "string"
   )
+}
+
+type GoogleMcpConnection = GoogleConnection
+
+function isGoogleMcpConnection(value: unknown): value is GoogleMcpConnection {
+  return isGoogleConnection(value)
+}
+
+const googleMcpConnectionErrors: Record<string, string> = {
+  not_configured:
+    "Google Workspace MCP OAuth needs GOOGLE_MCP_CLIENT_ID, GOOGLE_MCP_CLIENT_SECRET, BETTER_AUTH_SECRET, and a valid BETTER_AUTH_URL on the server.",
+  not_signed_in: "Sign in again before finishing the Google Workspace connection.",
+  invalid_state:
+    "The Google Workspace authorization expired or did not match this app's origin. Start again from Plugins and verify BETTER_AUTH_URL matches the app URL.",
+  authorization_cancelled: "Google Workspace authorization was cancelled.",
+  missing_code:
+    "Google did not return an authorization code. Please try again.",
+  connection_failed:
+    "Google Workspace MCP authorization could not be completed. Check the AI-agent OAuth client setup and try again.",
 }
 
 type NotionConnection = {
@@ -407,6 +408,7 @@ export function PromptForm({
   onRequireAuth,
   githubConnectionResult,
   googleConnectionResult,
+  googleMcpConnectionResult,
   notionConnectionResult,
   slackConnectionResult,
   figmaConnectionResult,
@@ -440,6 +442,7 @@ export function PromptForm({
   onRequireAuth: () => void
   githubConnectionResult?: string | null
   googleConnectionResult?: string | null
+  googleMcpConnectionResult?: string | null
   notionConnectionResult?: string | null
   slackConnectionResult?: string | null
   figmaConnectionResult?: string | null
@@ -527,6 +530,13 @@ export function PromptForm({
     React.useState(false)
   const [isDisconnectingGoogle, setIsDisconnectingGoogle] =
     React.useState(false)
+  const [googleMcpConfigured, setGoogleMcpConfigured] = React.useState(false)
+  const [googleMcpConnection, setGoogleMcpConnection] =
+    React.useState<GoogleMcpConnection | null>(null)
+  const [isLoadingGoogleMcpStatus, setIsLoadingGoogleMcpStatus] =
+    React.useState(false)
+  const [isDisconnectingGoogleMcp, setIsDisconnectingGoogleMcp] =
+    React.useState(false)
   const [notionConfigured, setNotionConfigured] = React.useState(false)
   const [notionConnection, setNotionConnection] =
     React.useState<NotionConnection | null>(null)
@@ -586,6 +596,18 @@ export function PromptForm({
       ? "Google is connected. Select Google Docs or Google Sheets tools below."
       : ""
   )
+  const [googleMcpConnectionError, setGoogleMcpConnectionError] =
+    React.useState(
+      googleMcpConnectionResult && googleMcpConnectionResult !== "connected"
+        ? getGoogleMcpConnectionError(googleMcpConnectionResult)
+        : ""
+    )
+  const [googleMcpConnectionNotice, setGoogleMcpConnectionNotice] =
+    React.useState(
+      googleMcpConnectionResult === "connected"
+        ? "Google Workspace is connected. Select Gmail or Google Drive below."
+        : ""
+    )
   const [githubConnectionError, setGithubConnectionError] = React.useState(
     githubConnectionResult && githubConnectionResult !== "connected"
       ? getGitHubConnectionError(githubConnectionResult)
@@ -709,6 +731,64 @@ export function PromptForm({
     }
 
     void loadGoogleStatus()
+    return () => {
+      cancelled = true
+    }
+  }, [isPluginDialogOpen, userId])
+
+  React.useEffect(() => {
+    if (!isPluginDialogOpen || !userId) return
+
+    let cancelled = false
+    async function loadGoogleMcpStatus() {
+      setIsLoadingGoogleMcpStatus(true)
+      try {
+        const response = await fetch("/api/integrations/google-mcp", {
+          cache: "no-store",
+        })
+        const result: unknown = await response.json().catch(() => null)
+        const connection =
+          isRecord(result) && result.connection === null
+            ? null
+            : isRecord(result) && isGoogleMcpConnection(result.connection)
+              ? result.connection
+              : undefined
+        if (
+          !response.ok ||
+          !isRecord(result) ||
+          typeof result.configured !== "boolean" ||
+          connection === undefined
+        ) {
+          const message =
+            isRecord(result) && typeof result.error === "string"
+              ? result.error
+              : "Unable to load Google Workspace connection status."
+          throw new Error(message)
+        }
+
+        if (!cancelled) {
+          setGoogleMcpConfigured(result.configured)
+          setGoogleMcpConnection(connection)
+          if (result.configured) {
+            setGoogleMcpConnectionError((current) =>
+              current === googleMcpConnectionErrors.not_configured ? "" : current
+            )
+          }
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setGoogleMcpConnectionError(
+            error instanceof Error
+              ? error.message
+              : "Unable to load Google Workspace connection status."
+          )
+        }
+      } finally {
+        if (!cancelled) setIsLoadingGoogleMcpStatus(false)
+      }
+    }
+
+    void loadGoogleMcpStatus()
     return () => {
       cancelled = true
     }
@@ -979,6 +1059,31 @@ export function PromptForm({
     setGoogleConnectionError("")
   }
 
+  function getGoogleMcpConnectionError(result: string) {
+    return Object.prototype.hasOwnProperty.call(
+      googleMcpConnectionErrors,
+      result
+    )
+      ? googleMcpConnectionErrors[result]
+      : "Google Workspace connection could not be completed."
+  }
+
+  function connectGoogleMcp(event: React.MouseEvent<HTMLAnchorElement>) {
+    if (!userId) {
+      event.preventDefault()
+      onRequireAuth()
+      return
+    }
+    if (!googleMcpConfigured) {
+      event.preventDefault()
+      setGoogleMcpConnectionError(
+        googleMcpConnectionErrors.not_configured
+      )
+      return
+    }
+    setGoogleMcpConnectionError("")
+  }
+
   function getNotionConnectionError(result: string) {
     return Object.prototype.hasOwnProperty.call(notionConnectionErrors, result)
       ? notionConnectionErrors[result]
@@ -1172,6 +1277,47 @@ export function PromptForm({
       )
     } finally {
       setIsDisconnectingGoogle(false)
+    }
+  }
+
+  async function disconnectGoogleMcp() {
+    setIsDisconnectingGoogleMcp(true)
+    setGoogleMcpConnectionError("")
+
+    try {
+      const response = await fetch("/api/integrations/google-mcp", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ disconnect: true }),
+      })
+      const result: unknown = await response.json().catch(() => null)
+      if (!response.ok) {
+        const message =
+          isRecord(result) && typeof result.error === "string"
+            ? result.error
+            : "Unable to disconnect Google Workspace."
+        throw new Error(message)
+      }
+
+      setGoogleMcpConnection(null)
+      setSelectedPluginIds((current) =>
+        current.filter(
+          (id) => id !== "gmail" && id !== "google-drive"
+        )
+      )
+      setGoogleMcpConnectionNotice(
+        isRecord(result) && result.revoked === false
+          ? "Gmail and Drive were disconnected from this app, but remote revocation failed. Remove the app in your Google Account settings to revoke access."
+          : "Gmail and Drive were disconnected and their saved authorization was revoked."
+      )
+    } catch (error) {
+      setGoogleMcpConnectionError(
+        error instanceof Error
+          ? error.message
+          : "Unable to disconnect Google Workspace."
+      )
+    } finally {
+      setIsDisconnectingGoogleMcp(false)
     }
   }
 
@@ -1423,16 +1569,12 @@ export function PromptForm({
               {pluginTools
                 .filter((plugin) => selectedPluginIds.includes(plugin.id))
                 .map((plugin) => {
-                  const Icon = plugin.icon
                   return (
                     <span
                       key={plugin.id}
                       className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-primary/20 bg-primary/[0.07] px-2.5 text-xs font-medium text-foreground"
                     >
-                      <Icon
-                        aria-hidden="true"
-                        className="size-3.5 text-primary"
-                      />
+                      <PluginToolLogo pluginId={plugin.id} size={14} />
                       {plugin.name}
                       <button
                         type="button"
@@ -1671,6 +1813,7 @@ export function PromptForm({
             !open &&
             (githubConnectionResult ||
               googleConnectionResult ||
+              googleMcpConnectionResult ||
               notionConnectionResult ||
               slackConnectionResult)
           ) {
@@ -1743,7 +1886,7 @@ export function PromptForm({
                     All plugins
                   </Button>
                   <div className="mb-5 flex items-center gap-3">
-                    <span className="flex size-12 items-center justify-center rounded-2xl border bg-background">
+                    <span className="flex size-12 items-center justify-center rounded-2xl border border-border/60 bg-white">
                       <IntegrationLogo
                         integrationId={selectedIntegration.id}
                         name={selectedIntegration.name}
@@ -1761,6 +1904,12 @@ export function PromptForm({
                           ? githubInstallations.length > 0
                             ? "Connected"
                             : "Disconnected"
+                          : googleMcpIntegrations.some(
+                                (id) => id === selectedIntegration.id
+                              )
+                            ? googleMcpConnection
+                              ? `Connected as ${googleMcpConnection.email}`
+                              : "Disconnected"
                           : googleIntegrations.some(
                                 (id) => id === selectedIntegration.id
                               )
@@ -1839,6 +1988,46 @@ export function PromptForm({
                             onClick={disconnectGoogle}
                           >
                             {isDisconnectingGoogle
+                              ? "Disconnecting…"
+                              : "Disconnect"}
+                          </Button>
+                        )}
+                      </>
+                    )}
+                    {googleMcpIntegrations.some(
+                      (id) => id === selectedIntegration.id
+                    ) && (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          render={
+                            <a
+                              href="/api/integrations/google-mcp/connect"
+                              onClick={connectGoogleMcp}
+                            />
+                          }
+                          nativeButton={false}
+                          disabled={
+                            isLoadingGoogleMcpStatus ||
+                            (Boolean(userId) && !googleMcpConfigured)
+                          }
+                        >
+                          {isLoadingGoogleMcpStatus
+                            ? "Checking…"
+                            : googleMcpConnection
+                              ? "Reconnect"
+                              : "Connect"}
+                        </Button>
+                        {googleMcpConnection && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={isDisconnectingGoogleMcp}
+                            onClick={disconnectGoogleMcp}
+                          >
+                            {isDisconnectingGoogleMcp
                               ? "Disconnecting…"
                               : "Disconnect"}
                           </Button>
@@ -2051,7 +2240,6 @@ export function PromptForm({
                       </div>
                       <div className="grid gap-2">
                         {filteredGithubPlugins.map((plugin) => {
-                          const Icon = plugin.icon
                           const isSelected = selectedPluginIds.includes(
                             plugin.id
                           )
@@ -2068,8 +2256,8 @@ export function PromptForm({
                               onClick={() => togglePlugin(plugin.id)}
                               className="flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-checked:border-primary aria-checked:bg-primary/5"
                             >
-                              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted">
-                                <Icon aria-hidden="true" className="size-4" />
+                              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-border/60 bg-white">
+                                <PluginToolLogo pluginId={plugin.id} />
                               </span>
                               <span className="min-w-0 flex-1">
                                 <span className="block text-sm font-medium">
@@ -2148,7 +2336,6 @@ export function PromptForm({
                             (plugin) => plugin.id === selectedIntegration.id
                           )
                           .map((plugin) => {
-                            const Icon = plugin.icon
                             const isSelected = selectedPluginIds.includes(
                               plugin.id
                             )
@@ -2169,8 +2356,8 @@ export function PromptForm({
                                 onClick={() => togglePlugin(plugin.id)}
                                 className="flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-checked:border-primary aria-checked:bg-primary/5"
                               >
-                                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted">
-                                  <Icon aria-hidden="true" className="size-4" />
+                                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-border/60 bg-white">
+                                  <PluginToolLogo pluginId={plugin.id} />
                                 </span>
                                 <span className="min-w-0 flex-1">
                                   <span className="block text-sm font-medium">
@@ -2196,6 +2383,103 @@ export function PromptForm({
                       {!googleConnection && (
                         <p className="mt-2 text-xs text-muted-foreground">
                           Connect Google to enable this tool.
+                        </p>
+                      )}
+                      {selectedPluginIds.length === 3 && (
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          You’ve selected the maximum of 3 tools.
+                        </p>
+                      )}
+                    </>
+                  ) : googleMcpIntegrations.some(
+                      (id) => id === selectedIntegration.id
+                    ) ? (
+                    <>
+                      {!userId && (
+                        <p className="mb-3 text-xs text-muted-foreground">
+                          Sign in to connect Gmail and Google Drive.
+                        </p>
+                      )}
+                      {userId &&
+                        !isLoadingGoogleMcpStatus &&
+                        !googleMcpConfigured && (
+                          <p className="mb-3 text-xs text-muted-foreground">
+                            Configure GOOGLE_MCP_CLIENT_ID and
+                            GOOGLE_MCP_CLIENT_SECRET with an AI-agent OAuth
+                            client, plus BETTER_AUTH_SECRET and BETTER_AUTH_URL.
+                          </p>
+                        )}
+                      {googleMcpConnectionNotice && (
+                        <p
+                          role="status"
+                          className="mb-3 rounded-xl bg-muted p-3 text-sm text-muted-foreground"
+                        >
+                          {googleMcpConnectionNotice}
+                        </p>
+                      )}
+                      {googleMcpConnectionError && (
+                        <p
+                          role="alert"
+                          className="mb-3 rounded-xl bg-destructive/10 p-3 text-sm text-destructive"
+                        >
+                          {googleMcpConnectionError}
+                        </p>
+                      )}
+                      <div className="mb-3">
+                        <h3 className="text-sm font-medium">
+                          {selectedIntegration.name} tools
+                        </h3>
+                        <p className="text-xs text-muted-foreground">
+                          Every request requires your approval before it runs.
+                          Google may also request server-side confirmation.
+                        </p>
+                      </div>
+                      <div className="divide-y rounded-md border">
+                        {filteredGooglePlugins
+                          .filter(
+                            (plugin) => plugin.id === selectedIntegration.id
+                          )
+                          .map((plugin) => {
+                            const isSelected = selectedPluginIds.includes(
+                              plugin.id
+                            )
+                            return (
+                              <label
+                                key={plugin.id}
+                                className="flex min-h-12 cursor-pointer items-center gap-3 px-3 text-sm"
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={isSelected}
+                                  disabled={
+                                    !googleMcpConnection ||
+                                    isLoadingGoogleMcpStatus ||
+                                    (!isSelected &&
+                                      selectedPluginIds.length >= 3)
+                                  }
+                                  onChange={() => togglePlugin(plugin.id)}
+                                  className="size-4 accent-primary"
+                                />
+                                <PluginToolLogo
+                                  pluginId={plugin.id}
+                                  size={18}
+                                />
+                                <span className="min-w-0 flex-1">
+                                  <span className="block font-medium">
+                                    {plugin.name}
+                                  </span>
+                                  <span className="block text-xs text-muted-foreground">
+                                    Tools are discovered from Google Workspace
+                                    MCP.
+                                  </span>
+                                </span>
+                              </label>
+                            )
+                          })}
+                      </div>
+                      {!googleMcpConnection && (
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          Connect Google Workspace to enable this tool.
                         </p>
                       )}
                       {selectedPluginIds.length === 3 && (
@@ -2247,7 +2531,6 @@ export function PromptForm({
                       </div>
                       <div className="grid gap-2">
                         {filteredSlackPlugins.map((plugin) => {
-                          const Icon = plugin.icon
                           const isSelected = selectedPluginIds.includes(
                             plugin.id
                           )
@@ -2268,8 +2551,8 @@ export function PromptForm({
                               onClick={() => togglePlugin(plugin.id)}
                               className="flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-checked:border-primary aria-checked:bg-primary/5"
                             >
-                              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted">
-                                <Icon aria-hidden="true" className="size-4" />
+                              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-border/60 bg-white">
+                                <PluginToolLogo pluginId={plugin.id} />
                               </span>
                               <span className="min-w-0 flex-1">
                                 <span className="block text-sm font-medium">
@@ -2349,7 +2632,6 @@ export function PromptForm({
                       </div>
                       <div className="grid gap-2">
                         {filteredNotionPlugins.map((plugin) => {
-                          const Icon = plugin.icon
                           const isSelected = selectedPluginIds.includes(
                             plugin.id
                           )
@@ -2370,8 +2652,8 @@ export function PromptForm({
                               onClick={() => togglePlugin(plugin.id)}
                               className="flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-checked:border-primary aria-checked:bg-primary/5"
                             >
-                              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted">
-                                <Icon aria-hidden="true" className="size-4" />
+                              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-border/60 bg-white">
+                                <PluginToolLogo pluginId={plugin.id} />
                               </span>
                               <span className="min-w-0 flex-1">
                                 <span className="block text-sm font-medium">
@@ -2450,7 +2732,6 @@ export function PromptForm({
                       </div>
                       <div className="grid gap-2">
                         {filteredFigmaPlugins.map((plugin) => {
-                          const Icon = plugin.icon
                           const isSelected = selectedPluginIds.includes(
                             plugin.id
                           )
@@ -2471,8 +2752,8 @@ export function PromptForm({
                               onClick={() => togglePlugin(plugin.id)}
                               className="flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-checked:border-primary aria-checked:bg-primary/5"
                             >
-                              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted">
-                                <Icon aria-hidden="true" className="size-4" />
+                              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-border/60 bg-white">
+                                <PluginToolLogo pluginId={plugin.id} />
                               </span>
                               <span className="min-w-0 flex-1">
                                 <span className="block text-sm font-medium">
@@ -2520,6 +2801,10 @@ export function PromptForm({
                       const isGoogleIntegration = googleIntegrations.some(
                         (id) => id === integration.id
                       )
+                      const isGoogleMcpIntegration =
+                        googleMcpIntegrations.some(
+                          (id) => id === integration.id
+                        )
                       const isNotionIntegration = notionIntegrations.some(
                         (id) => id === integration.id
                       )
@@ -2542,7 +2827,7 @@ export function PromptForm({
                             }
                             className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1 text-left transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                           >
-                            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border bg-background">
+                            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border/60 bg-white">
                               <IntegrationLogo
                                 integrationId={integration.id}
                                 name={integration.name}
@@ -2595,6 +2880,44 @@ export function PromptForm({
                                   onClick={disconnectGoogle}
                                 >
                                   {isDisconnectingGoogle
+                                    ? "Disconnecting…"
+                                    : "Disconnect"}
+                                </Button>
+                              )}
+                            </>
+                          )}
+                          {isGoogleMcpIntegration && (
+                            <>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                render={
+                                  <a
+                                    href="/api/integrations/google-mcp/connect"
+                                    onClick={connectGoogleMcp}
+                                  />
+                                }
+                                nativeButton={false}
+                                disabled={
+                                  isLoadingGoogleMcpStatus ||
+                                  (Boolean(userId) && !googleMcpConfigured)
+                                }
+                              >
+                                {isLoadingGoogleMcpStatus
+                                  ? "Checking…"
+                                  : googleMcpConnection
+                                    ? "Reconnect"
+                                    : "Connect"}
+                              </Button>
+                              {googleMcpConnection && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={isDisconnectingGoogleMcp}
+                                  onClick={disconnectGoogleMcp}
+                                >
+                                  {isDisconnectingGoogleMcp
                                     ? "Disconnecting…"
                                     : "Disconnect"}
                                 </Button>
@@ -2731,7 +3054,11 @@ export function PromptForm({
               <p className="text-sm text-muted-foreground" aria-live="polite">
                 {selectedIntegrationId === "github"
                   ? `${selectedPluginIds.length} of 3 tools enabled`
-                  : googleIntegrations.some(
+                  : googleMcpIntegrations.some(
+                        (id) => id === selectedIntegrationId
+                      )
+                    ? `${selectedPluginIds.length} of 3 tools enabled`
+                    : googleIntegrations.some(
                         (id) => id === selectedIntegrationId
                       )
                     ? `${selectedPluginIds.length} of 3 tools enabled`

@@ -12,6 +12,7 @@ import { createGitHubIssuesTool } from "./github_issues"
 import { createGitHubPullRequestsTool } from "./github_pull_requests"
 import { createGitHubRepositoryTool } from "./github_repository"
 import { createGenerateFileTool } from "./generate_file"
+import { createImageGenerationTool } from "./generate_image"
 import { createChart } from "./create_chart"
 import { presentReport } from "./present_report"
 import { createResearchTool } from "./research"
@@ -21,6 +22,7 @@ import { createGoogleDocsTool } from "./google_docs"
 import { createGoogleSheetsTool } from "./google_sheets"
 import { getParallelTools, isParallelConfigured } from "@/lib/parallel"
 import { getCodeExecutionTool } from "@/lib/code-execution"
+import type { ImageGenerationOptions } from "@/lib/models"
 
 const baseTools = {
   github_repo: githubRepo,
@@ -38,6 +40,7 @@ type ChatTools = typeof baseTools & {
   addMemory: ReturnType<typeof getSupermemoryTools>["addMemory"]
   extract_document: typeof extractDocument
   generate_file: ReturnType<typeof createGenerateFileTool>
+  generate_image: ReturnType<typeof createImageGenerationTool>
   create_canvas: typeof createCanvas
   create_react_canvas: CreateReactCanvasTool
   present_report: typeof presentReport
@@ -52,6 +55,7 @@ type ChatTools = typeof baseTools & {
 export {
   githubPluginIds,
   googlePluginIds,
+  googleMcpPluginIds,
   notionPluginIds,
   slackPluginIds,
   figmaPluginIds,
@@ -66,6 +70,8 @@ export function getTools(
     codeExecutionEnabled?: boolean
     onAgentUsage?: (tokens: number) => void
     memoryNamespace?: string
+    conversationId?: string
+    imageGeneration?: ImageGenerationOptions
   }
 ): ChatTools {
   const parallelTools = isParallelConfigured() ? getParallelTools() : {}
@@ -85,6 +91,14 @@ export function getTools(
     ...getSupermemoryTools(options?.memoryNamespace ?? userId),
     extract_document: extractDocument,
     generate_file: createGenerateFileTool(userId),
+    generate_image: createImageGenerationTool({
+      userId,
+      conversationId: options?.conversationId ?? "pending",
+      options: options?.imageGeneration ?? {
+        aspectRatio: "1:1",
+        imageSize: "1K",
+      },
+    }),
     create_canvas: createCanvas,
     // Fresh instance per request so its one-call guard resets each turn.
     create_react_canvas: createReactCanvasTool(),
@@ -167,6 +181,11 @@ export type SlackPluginToolPart = Extract<
 >
 
 export type FigmaPluginToolPart = Extract<
+  ChatMessagePart,
+  { type: "dynamic-tool" }
+>
+
+export type GoogleMcpPluginToolPart = Extract<
   ChatMessagePart,
   { type: "dynamic-tool" }
 >

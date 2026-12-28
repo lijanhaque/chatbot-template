@@ -33,7 +33,6 @@ export const vertex = customProvider({
     "google-gemini-2.5-flash-lite": google("gemini-2.5-flash-lite"),
     "google-gemini-4-hydrogen": google("gemini-4-hydrogen"),
     "google-gemini-4-neon": google("gemini-4-neon"),
-
     "groq-gpt-oss-20b": groq("openai/gpt-oss-20b"),
     "groq-gpt-oss-120b": groq("openai/gpt-oss-120b"),
     "groq-qwen3.8-27b": groq("qwen/qwen3.8-27b"),
