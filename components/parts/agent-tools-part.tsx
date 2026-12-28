@@ -335,7 +335,9 @@ function reportToMarkdown(report: ReportOutput) {
   if (report.sources.length > 0) {
     lines.push("## Sources", "")
     for (const source of report.sources) {
-      lines.push(`- [${source.title}](${source.url})`)
+      lines.push(
+        source.url ? `- [${source.title}](${source.url})` : `- ${source.title}`
+      )
     }
     lines.push("")
   }
@@ -351,7 +353,7 @@ function reportToHtml(report: ReportOutput) {
     .join("")
   const sources =
     report.sources.length > 0
-      ? `<h2>Sources</h2><ul>${report.sources.map((source) => `<li><a href="${escapeHtml(source.url)}">${escapeHtml(source.title)}</a></li>`).join("")}</ul>`
+      ? `<h2>Sources</h2><ul>${report.sources.map((source) => `<li>${source.url ? `<a href="${escapeHtml(source.url)}">${escapeHtml(source.title)}</a>` : escapeHtml(source.title)}</li>`).join("")}</ul>`
       : ""
   return `<!DOCTYPE html>
 <html lang="en">
@@ -461,20 +463,24 @@ export function PresentReportPart({
         <div className="space-y-1 border-t pt-3">
           <p className="text-xs font-medium text-muted-foreground">Sources</p>
           <ul className="space-y-1">
-            {report.sources.map((source) => (
-              <li key={source.url}>
-                <a
-                  href={source.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex max-w-full items-center gap-1 text-sm font-medium underline underline-offset-4"
-                >
-                  <span className="truncate">{source.title}</span>
-                  <ExternalLinkIcon
-                    className="size-3.5 shrink-0"
-                    aria-hidden="true"
-                  />
-                </a>
+            {report.sources.map((source, index) => (
+              <li key={source.url ?? `${source.title}-${index}`}>
+                {source.url ? (
+                  <a
+                    href={source.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex max-w-full items-center gap-1 text-sm font-medium underline underline-offset-4"
+                  >
+                    <span className="truncate">{source.title}</span>
+                    <ExternalLinkIcon
+                      className="size-3.5 shrink-0"
+                      aria-hidden="true"
+                    />
+                  </a>
+                ) : (
+                  <span className="text-sm">{source.title}</span>
+                )}
               </li>
             ))}
           </ul>

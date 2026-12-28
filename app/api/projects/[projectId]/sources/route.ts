@@ -1,4 +1,5 @@
 import { del } from "@vercel/blob"
+import { OfficeErrorType, type OfficeError } from "officeparser"
 import { putUserFile } from "@/lib/blob"
 import { getProject, listProjectSources, saveProjectSource } from "@/lib/projects"
 import { extractProjectSourceText } from "@/lib/project-source-extraction"
@@ -17,6 +18,22 @@ const sourceTypes: Record<string, string> = {
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+}
+
+function getExtractionErrorMessage(error: unknown, extension: string) {
+  if (extension === "pdf" && error instanceof Error && "officeIssue" in error) {
+    const officeError = error as OfficeError
+    if (
+      officeError.officeIssue?.code === OfficeErrorType.PASSWORD_REQUIRED ||
+      officeError.officeIssue?.code === OfficeErrorType.PASSWORD_INCORRECT
+    ) {
+      return "This PDF is password-protected. Remove its password and try again."
+    }
+  }
+
+  return extension === "pdf"
+    ? "We couldn't read this PDF. Check that it isn't damaged or password-protected."
+    : "We couldn't read text from this file. Check that the file isn't damaged or password-protected."
 }
 
 function safeFilename(name: string) {
@@ -101,17 +118,17 @@ export async function POST(
     console.error("Unable to extract project source text.", error)
     return Response.json(
       {
-        error:
-          extension === "pdf"
-            ? "We couldn't read this PDF. Use an unencrypted PDF with selectable text; scanned-image PDFs aren't supported yet."
-            : "We couldn't read text from this file. Check that the file isn't damaged or password-protected.",
+        error: getExtractionErrorMessage(error, extension),
       },
       { status: 422 }
     )
   }
   if (!extractedText.trim()) {
     return Response.json(
-      { error: "This source contains no searchable text. Try a text-based file or PDF." },
+      {
+        error:
+          "This source contains no readable text. Try a text-based file or a clearer PDF scan.",
+      },
       { status: 422 }
     )
   }

@@ -24,16 +24,23 @@ const reportSchema = z.object({
     .array(
       z.object({
         title: z.string().min(1),
-        url: z.string().url(),
+        url: z
+          .string()
+          .url()
+          .refine((value) =>
+            ["http:", "https:"].includes(new URL(value).protocol)
+          )
+          .optional()
+          .describe("URL for a web source; omit for an uploaded project file"),
       })
     )
     .max(20)
-    .describe("Sources actually relied on"),
+    .describe("Sources actually relied on, including uploaded project files"),
 })
 
 export const presentReport = tool({
   description:
-    "Present your final research findings as a structured report (title, summary, confidence, sections, sources) rendered as a formatted card for the user. Call this once, as your final research step, after creating the visual canvas summary, then write a brief closing message — do not repeat the whole report in plain text.",
+    "Present substantial analysis or research findings as a structured report (title, summary, confidence, sections, sources) rendered as a formatted card for the user. Use each source title for the source name; include a URL for web sources and omit it for uploaded project files. Call this once as the final report step, then write a brief closing message without repeating the full report.",
   inputSchema: reportSchema,
   outputSchema: reportSchema,
   execute: async (report) => report,

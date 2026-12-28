@@ -45,7 +45,10 @@ import {
   type GatewayModel,
 } from "@/lib/models"
 import { AGENT_SKILLS, type AgentSkillId } from "@/lib/agent-skills"
-import { type PromptSuggestion } from "@/lib/prompt-suggestions"
+import {
+  getProjectSourcePromptSuggestions,
+  type PromptSuggestion,
+} from "@/lib/prompt-suggestions"
 import { type ChatUIMessage, type PluginId } from "@/tools"
 import { cn } from "@/lib/utils"
 import { authClient } from "@/lib/auth-client"
@@ -568,6 +571,8 @@ export function Chat({
   const suggestionRequestKey = JSON.stringify({
     userId: signedInUserId,
     projectId,
+    sources:
+      sources?.map((source) => `${source.id}:${source.status}`).sort() ?? [],
     agentModeEnabled,
     pluginIds: [...activePluginIds].sort(),
     parallelSearchEnabled,
@@ -590,9 +595,23 @@ export function Chat({
     messages.length === 0 &&
     !currentSuggestions &&
     !currentSuggestionError
+  const suggestionLoadingLabel = projectId
+    ? "Preparing project suggestions"
+    : "Loading personalized suggestions"
+  const suggestionLoadingMessage = projectId
+    ? "Preparing project suggestions…"
+    : "Personalizing suggestions…"
+  const suggestionFallbackMessage = projectId
+    ? "Showing project suggestions instead."
+    : "Showing starter suggestions instead."
+  const projectSuggestions = projectId
+    ? getProjectSourcePromptSuggestions(
+        sources?.some((source) => source.status === "ready") ?? false
+      )
+    : initialSuggestions
   const visibleSuggestions = !user
     ? initialSuggestions
-    : (currentSuggestions ?? (currentSuggestionError ? initialSuggestions : []))
+    : (currentSuggestions ?? (currentSuggestionError ? projectSuggestions : []))
 
   React.useEffect(() => {
     if (!signedInUserId || messages.length > 0) return
@@ -1519,10 +1538,10 @@ export function Chat({
                     <div
                       className="flex flex-wrap justify-center gap-2"
                       role="status"
-                      aria-label="Loading personalized suggestions"
+                      aria-label={suggestionLoadingLabel}
                     >
                       <span className="sr-only">
-                        Personalizing suggestions…
+                        {suggestionLoadingMessage}
                       </span>
                       {[28, 36, 24, 32].map((width, index) => (
                         <span
@@ -1548,8 +1567,7 @@ export function Chat({
                   )}
                   {currentSuggestionError && (
                     <p className="text-xs text-destructive" role="alert">
-                      {currentSuggestionError} Showing starter suggestions
-                      instead.
+                      {currentSuggestionError} {suggestionFallbackMessage}
                     </p>
                   )}
                 </EmptyContent>
@@ -1714,9 +1732,9 @@ export function Chat({
                   <p
                     className="text-xs text-muted-foreground"
                     role="status"
-                    aria-label="Loading personalized suggestions"
+                    aria-label={suggestionLoadingLabel}
                   >
-                    Preparing suggestions…
+                    {suggestionLoadingMessage}
                   </p>
                 )}
                 {!suggestionsLoading && visibleSuggestions.length > 0 && (
@@ -1733,8 +1751,7 @@ export function Chat({
                 )}
                 {currentSuggestionError && (
                   <p className="text-xs text-destructive" role="alert">
-                    {currentSuggestionError} Showing starter suggestions
-                    instead.
+                    {currentSuggestionError} {suggestionFallbackMessage}
                   </p>
                 )}
               </div>

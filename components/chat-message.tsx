@@ -29,6 +29,7 @@ import {
   PresentReportPart,
 } from "@/components/parts/agent-tools-part"
 import { CodeExecutionPart } from "@/components/parts/code-execution-part"
+import { ChartPart } from "@/components/parts/chart-part"
 import { ReactCanvasPart } from "@/components/parts/react-canvas-part"
 import { SourcesPart } from "@/components/parts/sources-part"
 import { TextPart } from "@/components/parts/text-part"
@@ -84,9 +85,17 @@ type StepPart = Extract<
       | "tool-addMemory"
       | "tool-extract_document"
       | "tool-generate_file"
+      | "tool-present_report"
+  }
+>
+
+type StandaloneVisualPart = Extract<
+  ChatMessagePart,
+  {
+    type:
       | "tool-create_canvas"
       | "tool-create_react_canvas"
-      | "tool-present_report"
+      | "tool-create_chart"
   }
 >
 
@@ -224,7 +233,9 @@ export function ChatMessage({
 
   const blocks = groupParts(message.parts)
   const text = blocks
-    .flatMap((block) => (Array.isArray(block) ? [] : block.text))
+    .flatMap((block) =>
+      Array.isArray(block) || isStandaloneVisualPart(block) ? [] : block.text
+    )
     .join("\n\n")
 
   return (
@@ -236,17 +247,10 @@ export function ChatMessage({
           const hasToolCalls =
             Array.isArray(block) &&
             block.some((part) => part.type !== "reasoning")
-          const hasCanvas =
-            Array.isArray(block) &&
-            block.some(
-              (part) =>
-                part.type === "tool-create_canvas" ||
-                part.type === "tool-create_react_canvas"
-            )
           return Array.isArray(block) ? (
               <TraceCollapsible
                 key={index}
-                open={traceOpenStates[index] ?? (isStreaming || hasCanvas)}
+                open={traceOpenStates[index] ?? isStreaming}
                 onOpenChange={(open) =>
                   setTraceOpenStates((current) => ({
                     ...current,
@@ -427,22 +431,6 @@ export function ChatMessage({
                         isStreaming={isStreaming}
                       />
                     )
-                  case "tool-create_canvas":
-                    return (
-                      <CanvasPart
-                        key={part.toolCallId}
-                        part={part}
-                        isStreaming={isStreaming}
-                      />
-                    )
-                  case "tool-create_react_canvas":
-                    return (
-                      <ReactCanvasPart
-                        key={part.toolCallId}
-                        part={part}
-                        isStreaming={isStreaming}
-                      />
-                    )
                   case "tool-present_report":
                     return (
                       <PresentReportPart
@@ -456,6 +444,26 @@ export function ChatMessage({
                 </Trace>
               </TraceCollapsibleContent>
             </TraceCollapsible>
+          ) : isStandaloneVisualPart(block) ? (
+            block.type === "tool-create_canvas" ? (
+              <CanvasPart
+                key={block.toolCallId}
+                part={block}
+                isStreaming={isStreaming}
+              />
+            ) : block.type === "tool-create_react_canvas" ? (
+              <ReactCanvasPart
+                key={block.toolCallId}
+                part={block}
+                isStreaming={isStreaming}
+              />
+            ) : (
+              <ChartPart
+                key={block.toolCallId}
+                part={block}
+                isStreaming={isStreaming}
+              />
+            )
           ) : (
             <TextPart
               key={index}
@@ -476,28 +484,42 @@ export function ChatMessage({
 
 // Text splits the steps into runs, and each run of steps gets its own Trace.
 function groupParts(parts: ChatMessagePart[]) {
-  return mergeTextParts(parts).reduce<(TextMessagePart | StepPart[])[]>(
-    (blocks, part) => {
-      if (part.type === "text") {
-        if (part.text.trim()) {
-          blocks.push(part)
-        }
-        return blocks
-      }
-
-      if (!isStepPart(part)) {
-        return blocks
-      }
-
-      const last = blocks.at(-1)
-      if (Array.isArray(last)) {
-        last.push(part)
-      } else {
-        blocks.push([part])
+  return mergeTextParts(parts).reduce<
+    (TextMessagePart | StepPart[] | StandaloneVisualPart)[]
+  >((blocks, part) => {
+    if (part.type === "text") {
+      if (part.text.trim()) {
+        blocks.push(part)
       }
       return blocks
-    },
-    []
+    }
+
+    if (isStandaloneVisualPart(part)) {
+      blocks.push(part)
+      return blocks
+    }
+
+    if (!isStepPart(part)) {
+      return blocks
+    }
+
+    const last = blocks.at(-1)
+    if (Array.isArray(last)) {
+      last.push(part)
+    } else {
+      blocks.push([part])
+    }
+    return blocks
+  }, [])
+}
+
+function isStandaloneVisualPart(
+  part: ChatMessagePart
+): part is StandaloneVisualPart {
+  return (
+    part.type === "tool-create_canvas" ||
+    part.type === "tool-create_react_canvas" ||
+    part.type === "tool-create_chart"
   )
 }
 
@@ -539,8 +561,6 @@ function isStepPart(part: ChatMessagePart): part is StepPart {
     part.type === "tool-addMemory" ||
     part.type === "tool-extract_document" ||
     part.type === "tool-generate_file" ||
-    part.type === "tool-create_canvas" ||
-    part.type === "tool-create_react_canvas" ||
     part.type === "tool-present_report"
   )
 }

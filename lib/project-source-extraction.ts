@@ -1,6 +1,6 @@
 import "server-only"
 
-import { OfficeParser } from "officeparser"
+import { parseOffice } from "officeparser"
 
 const MAX_EXTRACTED_CHARACTERS = 500_000
 const TEXT_EXTENSIONS = new Set(["txt", "md", "markdown", "csv", "json"])
@@ -17,6 +17,30 @@ function getOfficeFileType(extension: string) {
   }
 }
 
+async function extractOfficeText(
+  bytes: Uint8Array,
+  extension: string,
+  useOcr = false
+) {
+  const document = await parseOffice(bytes, {
+    fileType: getOfficeFileType(extension),
+    extractAttachments: useOcr,
+    ocr: useOcr,
+    includeRawContent: false,
+  })
+  const conversion = await document.to(
+    "text",
+    useOcr
+      ? { includeImages: "ocr-text-only" }
+      : extension === "pdf"
+        ? { includeImages: false }
+        : undefined
+  )
+  return typeof conversion.value === "string"
+    ? conversion.value
+    : new TextDecoder().decode(conversion.value)
+}
+
 export async function extractProjectSourceText(file: File, extension: string) {
   let text: string
 
@@ -24,16 +48,10 @@ export async function extractProjectSourceText(file: File, extension: string) {
     text = await file.text()
   } else {
     const bytes = new Uint8Array(await file.arrayBuffer())
-    const document = await OfficeParser.parseOffice(bytes, {
-      fileType: getOfficeFileType(extension),
-      ocr: false,
-      includeRawContent: false,
-    })
-    const conversion = await document.to("text")
-    text =
-      typeof conversion.value === "string"
-        ? conversion.value
-        : new TextDecoder().decode(conversion.value)
+    text = await extractOfficeText(bytes, extension)
+    if (extension === "pdf" && !text.trim()) {
+      text = await extractOfficeText(bytes, extension, true)
+    }
   }
 
   const normalized = text.replace(/\u0000/g, "").trim()

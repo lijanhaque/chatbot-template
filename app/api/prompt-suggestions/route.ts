@@ -11,7 +11,8 @@ import {
   generatePersonalizedPromptSuggestions,
   type PromptSuggestionContext,
 } from "@/lib/prompt-suggestion-generator"
-import { getProject } from "@/lib/projects"
+import { getProject, listProjectSources } from "@/lib/projects"
+import { getProjectSourcePromptSuggestions } from "@/lib/prompt-suggestions"
 import { getSession } from "@/lib/session"
 import { PLAN_CONFIG } from "@/lib/plans"
 import { checkUserRateLimit, rateLimitResponse } from "@/lib/rate-limit"
@@ -65,27 +66,26 @@ export async function POST(request: Request) {
   }
 
   const { projectId, pluginIds: selectedPluginIds } = parsed.data
-  if (
-    (parsed.data.agentMode && !PLAN_CONFIG[plan].features.agentMode) ||
-    (selectedPluginIds.length > 0 && !PLAN_CONFIG[plan].features.plugins)
-  ) {
-    return Response.json(
-      { error: "Agent mode and plugins require a Pro or Max subscription." },
-      { status: 403 }
-    )
-  }
   const project = projectId
     ? await getProject(session.user.id, projectId)
     : null
   if (projectId && !project) {
     return Response.json({ error: "Project not found." }, { status: 404 })
   }
+  if (project) {
+    const sources = await listProjectSources(session.user.id, project.id)
+    return Response.json({
+      suggestions: getProjectSourcePromptSuggestions(
+        sources.some((source) => source.status === "ready")
+      ),
+    })
+  }
   if (
-    project &&
-    selectedPluginIds.some((pluginId) => !project.pluginIds.includes(pluginId))
+    (parsed.data.agentMode && !PLAN_CONFIG[plan].features.agentMode) ||
+    (selectedPluginIds.length > 0 && !PLAN_CONFIG[plan].features.plugins)
   ) {
     return Response.json(
-      { error: "A selected integration is not enabled for this project." },
+      { error: "Agent mode and plugins require a Pro or Max subscription." },
       { status: 403 }
     )
   }
@@ -104,13 +104,16 @@ export async function POST(request: Request) {
     ...(codeExecutionEnabled ? ["Python code execution"] : []),
     ...(canvasEnabled ? ["Canvas creation"] : []),
   ]
+  const recentPrompts = await getRecentUserPrompts(session.user.id)
   const context: PromptSuggestionContext = {
     mode: agentMode ? "agent" : enabledTools.length ? "tool-assisted" : "basic",
     enabledTools,
-    recentPrompts: await getRecentUserPrompts(
-      session.user.id,
-      projectId ?? null
-    ),
+    availableOutputs: [
+      "structured report cards",
+      "numeric bar and line charts",
+      "static diagrams and document previews",
+    ],
+    recentPrompts,
   }
   const reservation = await reserveTokenBudget(
     session.user.id,

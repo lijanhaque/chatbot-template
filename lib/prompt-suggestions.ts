@@ -71,6 +71,56 @@ export const promptSuggestions: PromptSuggestion[] = [
   },
 ]
 
+export function getProjectSourcePromptSuggestions(hasReadySources: boolean) {
+  if (!hasReadySources) {
+    return [
+      {
+        label: "Summarize a source",
+        prompt:
+          "Summarize the uploaded project sources. If there are none yet, tell me how to add one.",
+      },
+      {
+        label: "Find action items",
+        prompt:
+          "List explicit decisions and action items in the project sources. Don't guess missing owners or dates.",
+      },
+      {
+        label: "Compare sources",
+        prompt:
+          "Compare the uploaded project sources. If there is only one, identify its main claims; if there are none, ask me to add a source.",
+      },
+      {
+        label: "Build a topic overview",
+        prompt:
+          "Create a concise topic overview from the uploaded project sources and cite filenames.",
+      },
+    ]
+  }
+
+  return [
+    {
+      label: "Summarize a source",
+      prompt:
+        "Summarize the project sources, then list their key ideas and useful takeaways.",
+    },
+    {
+      label: "Find action items",
+      prompt:
+        "Find explicit decisions and action items across my project sources. Name each source and don't guess missing owners or dates.",
+    },
+    {
+      label: "Compare sources",
+      prompt:
+        "Compare the project sources and point out agreements, conflicts, and missing information with filenames.",
+    },
+    {
+      label: "Build a topic overview",
+      prompt:
+        "Create a concise topic overview from my project sources and cite filenames for each point.",
+    },
+  ]
+}
+
 export function getFreshPromptSuggestions(count = 4) {
   const shuffled = [...promptSuggestions]
 
