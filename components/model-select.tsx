@@ -3,13 +3,7 @@
 import * as React from "react"
 import { Popover } from "@base-ui/react/popover"
 import { SiGoogle, SiOpenrouter } from "@icons-pack/react-simple-icons"
-import {
-  Check,
-  ChevronDown,
-  Search,
-  Star,
-  X,
-} from "@/components/coolicons"
+import { Check, ChevronDown, Search, Star, X } from "@/components/coolicons"
 
 import { type GatewayModel } from "@/lib/models"
 import { cn } from "@/lib/utils"

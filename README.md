@@ -95,7 +95,7 @@ pnpm start
 | `BLOB_READ_WRITE_TOKEN`              | For uploads                           | Vercel Blob token used for chat attachments.                                                                      |
 | `AI_GATEWAY_API_KEY`                 | Local dev only                        | AI Gateway API key. Not needed on Vercel deployments using OIDC.                                                  |
 | `OPENROUTER_API_KEY`                 | OpenRouter models and Agent mode      | API key used by the OpenRouter model choices and free-model research worker.                                      |
-| `GOOGLE_GENERATIVE_AI_API_KEY`       | Agent mode                            | Google AI Studio API key for the Gemini orchestrator and research worker.                                         |
+| `GOOGLE_GENERATIVE_AI_API_KEY`       | Agent mode and image generation      | Google AI Studio API key for the Gemini orchestrator, research worker, and Gemini image-generation tool.           |
 | `PARALLEL_API_KEY`                   | Parallel web search                   | Optional server-only key; enables the Parallel search toggle in the chat composer.                                |
 | `VERCEL_OIDC_TOKEN`                  | Python code execution                 | Server-only Vercel OIDC token used to create isolated Vercel Sandboxes.                                           |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Stripe checkout                       | Public Stripe publishable key used by Embedded Checkout.                                                          |
@@ -108,6 +108,8 @@ pnpm start
 | `GITHUB_APP_PRIVATE_KEY`             | GitHub integration                    | GitHub App RSA private key from **Private keys**. Server-only; escaped `\n` sequences are supported.              |
 | `GOOGLE_CLIENT_ID`                   | Google sign-in and Google Docs/Sheets | OAuth 2.0 Web application client ID; server-only.                                                                 |
 | `GOOGLE_CLIENT_SECRET`               | Google sign-in and Google Docs/Sheets | OAuth 2.0 Web application client secret; server-only.                                                             |
+| `GOOGLE_MCP_CLIENT_ID`               | Gmail and Drive MCP                   | Dedicated OAuth client ID with **Use this client for an AI-powered agent** enabled; server-only.                   |
+| `GOOGLE_MCP_CLIENT_SECRET`           | Gmail and Drive MCP                   | Client secret for the dedicated AI-agent OAuth client; server-only.                                               |
 | `SLACK_CLIENT_ID`                    | Slack MCP integration                 | Client ID for a Slack internal or Marketplace app registered for Slack MCP. Server-only.                         |
 | `SLACK_CLIENT_SECRET`                | Slack MCP integration                 | Client secret for the Slack app; stored server-side and used for confidential OAuth.                             |
 | `GITHUB_OAUTH_CLIENT_ID`             | GitHub sign-in                        | OAuth App client ID; separate from the GitHub App used for repository integration.                                |
@@ -254,6 +256,21 @@ Never use the GitHub App PEM private key as an OAuth client secret.
 
 The Google tools read Docs and Sheets by their IDs (the ID is in the file URL), create new documents or spreadsheets, and append text or rows. Sheets tools can also read a cell range in A1 notation or replace a range. The app encrypts the stored OAuth refresh token using `BETTER_AUTH_SECRET`; changing that secret requires users to reconnect Google.
 
+## Connect Gmail and Google Drive MCP
+
+1. In the Google Cloud project, enable **Gmail API**, **Gmail MCP API**, **Google Drive API**, and **Drive MCP API**. Configure the OAuth consent screen and add test users while the app is in testing.
+2. Create a separate **Web application** OAuth client for Workspace MCP, enable **Use this client for an AI-powered agent**, and add `https://<your-app-domain>/api/integrations/google-mcp/callback` as an authorized redirect URI (use `http://localhost:3000/api/integrations/google-mcp/callback` locally). Google recommends keeping this agent client separate from clients used for non-agent features such as sign-in.
+3. Add these scopes to the consent screen's data access:
+   - `https://www.googleapis.com/auth/gmail.readonly`
+   - `https://www.googleapis.com/auth/gmail.compose`
+   - `https://www.googleapis.com/auth/gmail.modify`
+   - `https://www.googleapis.com/auth/gmail.settings.basic` (needed for Gmail filter tools)
+   - `https://www.googleapis.com/auth/drive.readonly`
+   - `https://www.googleapis.com/auth/drive.file`
+4. Set `GOOGLE_MCP_CLIENT_ID` and `GOOGLE_MCP_CLIENT_SECRET` on the server. `BETTER_AUTH_SECRET` and a valid `BETTER_AUTH_URL` are also required. Sign in, open **Browse plugins**, choose **Gmail** or **Google Drive**, and connect the Workspace account.
+
+Gmail and Drive tools are discovered from Google's remote MCP servers (`https://gmailmcp.googleapis.com/mcp/v1` and `https://drivemcp.googleapis.com/mcp/v1`), so the available toolset follows the provider. They are available in chat, Agent mode, and project integration settings. The app asks for approval before every Gmail/Drive tool call. Google Workspace may also return a server-driven approval form; the app only sends `ALLOW_ONCE` after the app-level approval, never a persistent "always allow" choice. Refresh tokens are encrypted at rest; disconnect removes the saved authorization and attempts to revoke it with Google.
+
 ## Connect Notion
 
 1. Set `BETTER_AUTH_SECRET` on the server. Set `BETTER_AUTH_URL` to the canonical app origin when possible; trusted GitHub Codespaces and local origins can also be detected from the request. No Notion OAuth client ID or client secret is needed; the integration uses AI SDK MCP OAuth discovery and dynamic client registration with PKCE.
@@ -334,7 +351,7 @@ The route already validates the request body, restricts models to [lib/models.ts
 
 - [app/api/chat/route.ts](app/api/chat/route.ts) streams responses with `streamText`
 - [components/chat.tsx](components/chat.tsx) renders the conversation with `useChat` and shadcn chat primitives.
-- [tools/](tools) defines the tools — one file per tool (the filename is the model-facing tool name), composed in [tools/index.ts](tools/index.ts): public GitHub repository stats, the interactive `ask_user` questionnaire, selectable GitHub App and Google Docs/Sheets plugins, dynamically discovered Notion MCP tools, Parallel web search, and opt-in sandboxed Python execution.
+- [tools/](tools) defines the tools — one file per tool (the filename is the model-facing tool name), composed in [tools/index.ts](tools/index.ts): public GitHub repository stats, the interactive `ask_user` questionnaire, selectable GitHub App and Google Docs/Sheets plugins, dynamically discovered Notion, Slack, Figma, Gmail, and Drive MCP tools, Parallel web search, and opt-in sandboxed Python execution.
 
 ## Tool parts
 

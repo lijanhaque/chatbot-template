@@ -43,6 +43,8 @@ const availableTools: { id: PluginId; name: string }[] = [
   { id: "github-repositories", name: "GitHub repositories" },
   { id: "google-docs", name: "Google Docs" },
   { id: "google-sheets", name: "Google Sheets" },
+  { id: "gmail", name: "Gmail" },
+  { id: "google-drive", name: "Google Drive" },
   { id: "notion", name: "Notion" },
   { id: "slack", name: "Slack" },
 ]

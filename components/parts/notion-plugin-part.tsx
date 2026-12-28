@@ -6,6 +6,7 @@ import { StatusIcon } from "@/components/status-icon"
 import { TraceIcon, TraceLine, TraceTitle } from "@/components/ui/trace"
 import {
   type FigmaPluginToolPart,
+  type GoogleMcpPluginToolPart,
   type NotionPluginToolPart,
   type SlackPluginToolPart,
 } from "@/tools"
@@ -64,6 +65,27 @@ export function FigmaPluginPart({
   )
 }
 
+export function GoogleMcpPluginPart({
+  part,
+  onApproval,
+  provider,
+}: {
+  part: GoogleMcpPluginToolPart
+  onApproval: (approvalId: string, approved: boolean) => void
+  provider: "Gmail" | "Google Drive"
+}) {
+  const prefixPattern = provider === "Gmail" ? /^gmail-/ : /^drive-/
+  return (
+    <McpPluginPart
+      part={part}
+      onApproval={onApproval}
+      provider={provider}
+      isProviderTool={(toolName) => prefixPattern.test(toolName)}
+      prefixPattern={prefixPattern}
+    />
+  )
+}
+
 function McpPluginPart({
   part,
   onApproval,
@@ -71,9 +93,13 @@ function McpPluginPart({
   isProviderTool,
   prefixPattern,
 }: {
-  part: NotionPluginToolPart | SlackPluginToolPart | FigmaPluginToolPart
+  part:
+    | NotionPluginToolPart
+    | SlackPluginToolPart
+    | FigmaPluginToolPart
+    | GoogleMcpPluginToolPart
   onApproval: (approvalId: string, approved: boolean) => void
-  provider: "Notion" | "Slack" | "Figma"
+  provider: "Notion" | "Slack" | "Figma" | "Gmail" | "Google Drive"
   isProviderTool: (toolName: string) => boolean
   prefixPattern: RegExp
 }) {

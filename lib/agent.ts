@@ -120,6 +120,7 @@ export function createAgentModeAgent(params: {
       : {}),
     extract_document: tools.extract_document,
     generate_file: tools.generate_file,
+    generate_image: tools.generate_image,
     create_canvas: tools.create_canvas,
     create_chart: tools.create_chart,
     ...(canvasEnabled
@@ -146,7 +147,10 @@ export function createAgentModeAgent(params: {
       return {
         type: "user-approval",
         reason:
-          "Slack did not mark this action as read-only. Approve it before allowing changes.",
+          toolCall.toolName.startsWith("gmail-") ||
+          toolCall.toolName.startsWith("drive-")
+            ? "Review this Google Workspace request before it runs."
+            : "Slack or Figma did not mark this action as read-only. Approve it before allowing changes.",
       }
     },
     experimental_toolApprovalSecret: process.env.BETTER_AUTH_SECRET,

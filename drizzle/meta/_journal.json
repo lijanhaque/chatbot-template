@@ -85,6 +85,13 @@
       "when": 1798456531961,
       "tag": "0011_foamy_vivisector",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798473978397,
+      "tag": "0012_cute_stick",
+      "breakpoints": true
     }
   ]
 }
