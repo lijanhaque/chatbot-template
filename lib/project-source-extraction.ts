@@ -5,6 +5,18 @@ import { OfficeParser } from "officeparser"
 const MAX_EXTRACTED_CHARACTERS = 500_000
 const TEXT_EXTENSIONS = new Set(["txt", "md", "markdown", "csv", "json"])
 
+function getOfficeFileType(extension: string) {
+  switch (extension) {
+    case "docx":
+    case "pptx":
+    case "xlsx":
+    case "pdf":
+      return extension
+    default:
+      throw new Error(`Unsupported project source format: ${extension}`)
+  }
+}
+
 export async function extractProjectSourceText(file: File, extension: string) {
   let text: string
 
@@ -13,6 +25,7 @@ export async function extractProjectSourceText(file: File, extension: string) {
   } else {
     const bytes = new Uint8Array(await file.arrayBuffer())
     const document = await OfficeParser.parseOffice(bytes, {
+      fileType: getOfficeFileType(extension),
       ocr: false,
       includeRawContent: false,
     })

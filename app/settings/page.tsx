@@ -209,8 +209,8 @@ export default async function SettingsPage() {
                 <div>
                   <h2 className="text-sm font-semibold">Connected tools</h2>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    Manage GitHub, Google, and Notion connections from the chat
-                    workspace.
+                    Manage GitHub, Google, Notion, Slack, and Figma connections
+                    from the chat workspace.
                   </p>
                 </div>
                 <Link

@@ -97,9 +97,15 @@ export async function POST(
   let extractedText: string
   try {
     extractedText = await extractProjectSourceText(file, extension)
-  } catch {
+  } catch (error) {
+    console.error("Unable to extract project source text.", error)
     return Response.json(
-      { error: "We couldn't read text from this file. Scanned-image PDFs are not supported yet." },
+      {
+        error:
+          extension === "pdf"
+            ? "We couldn't read this PDF. Use an unencrypted PDF with selectable text; scanned-image PDFs aren't supported yet."
+            : "We couldn't read text from this file. Check that the file isn't damaged or password-protected.",
+      },
       { status: 422 }
     )
   }

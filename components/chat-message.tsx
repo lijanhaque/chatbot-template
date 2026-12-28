@@ -12,7 +12,11 @@ import { AskUserPart } from "@/components/parts/ask-user-part"
 import { GithubRepoPart } from "@/components/parts/github-repo-part"
 import { GitHubPluginPart } from "@/components/parts/github-plugin-part"
 import { GooglePluginPart } from "@/components/parts/google-plugin-part"
-import { NotionPluginPart } from "@/components/parts/notion-plugin-part"
+import {
+  FigmaPluginPart,
+  NotionPluginPart,
+  SlackPluginPart,
+} from "@/components/parts/notion-plugin-part"
 import { ReasoningPart } from "@/components/parts/reasoning-part"
 import { ParallelWebPart } from "@/components/parts/parallel-web-part"
 import { WebSearchPart } from "@/components/parts/web-search-part"
@@ -348,12 +352,28 @@ export function ChatMessage({
                       />
                     )
                   case "dynamic-tool":
-                    return part.toolName.startsWith("notion-") ? (
-                      <NotionPluginPart
-                        key={part.toolCallId}
-                        part={part}
-                        onApproval={onToolApproval}
-                      />
+                    return part.toolName.startsWith("notion-") ||
+                      /^slack[-_]/.test(part.toolName) ||
+                      part.toolName.startsWith("figma-") ? (
+                      part.toolName.startsWith("notion-") ? (
+                        <NotionPluginPart
+                          key={part.toolCallId}
+                          part={part}
+                          onApproval={onToolApproval}
+                        />
+                      ) : /^slack[-_]/.test(part.toolName) ? (
+                        <SlackPluginPart
+                          key={part.toolCallId}
+                          part={part}
+                          onApproval={onToolApproval}
+                        />
+                      ) : (
+                        <FigmaPluginPart
+                          key={part.toolCallId}
+                          part={part}
+                          onApproval={onToolApproval}
+                        />
+                      )
                     ) : (
                       <TraceLine
                         key={part.toolCallId}

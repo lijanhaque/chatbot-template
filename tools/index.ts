@@ -51,6 +51,8 @@ export {
   githubPluginIds,
   googlePluginIds,
   notionPluginIds,
+  slackPluginIds,
+  figmaPluginIds,
   pluginIds,
 } from "./client"
 export type { PluginId } from "./client"
@@ -152,6 +154,16 @@ export type GooglePluginToolPart = Extract<
 >
 
 export type NotionPluginToolPart = Extract<
+  ChatMessagePart,
+  { type: "dynamic-tool" }
+>
+
+export type SlackPluginToolPart = Extract<
+  ChatMessagePart,
+  { type: "dynamic-tool" }
+>
+
+export type FigmaPluginToolPart = Extract<
   ChatMessagePart,
   { type: "dynamic-tool" }
 >

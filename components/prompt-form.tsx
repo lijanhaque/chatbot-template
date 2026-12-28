@@ -99,10 +99,36 @@ const notionPlugins = [
   },
 ] as const
 
-const pluginTools = [...githubPlugins, ...googlePlugins, ...notionPlugins]
+const slackPlugins = [
+  {
+    id: "slack",
+    name: "Slack workspace",
+    description: "Search and work with conversations in your Slack workspace.",
+    icon: Slack,
+  },
+] as const
+
+const figmaPlugins = [
+  {
+    id: "figma",
+    name: "Figma design files",
+    description: "Explore designs, components, and variables in Figma.",
+    icon: AppWindowIcon,
+  },
+] as const
+
+const pluginTools = [
+  ...githubPlugins,
+  ...googlePlugins,
+  ...notionPlugins,
+  ...slackPlugins,
+  ...figmaPlugins,
+]
 
 const googleIntegrations = ["google-docs", "google-sheets"] as const
 const notionIntegrations = ["notion"] as const
+const slackIntegrations = ["slack"] as const
+const figmaIntegrations = ["figma"] as const
 
 const integrations = [
   {
@@ -131,7 +157,7 @@ const integrations = [
     id: "slack",
     name: "Slack",
     description: "Bring team conversations into your workspace.",
-    available: false,
+    available: true,
   },
   {
     id: "notion",
@@ -166,7 +192,7 @@ const integrations = [
     name: "Figma",
     description: "Explore your Figma designs and files.",
     logo: siFigma,
-    available: false,
+    available: true,
   },
 ] as const
 
@@ -176,6 +202,7 @@ type IntegrationId =
   | "google-sheets"
   | "slack"
   | "notion"
+  | "figma"
   | "google-drive"
   | "jira"
   | "discord"
@@ -320,6 +347,46 @@ const notionConnectionErrors: Record<string, string> = {
     "Notion MCP authorization could not be completed. Please try connecting again.",
 }
 
+type SlackConnection = {
+  connectedAt: string
+}
+
+function isSlackConnection(value: unknown): value is SlackConnection {
+  return isRecord(value) && typeof value.connectedAt === "string"
+}
+
+const slackConnectionErrors: Record<string, string> = {
+  not_configured:
+    "Slack MCP OAuth needs SLACK_CLIENT_ID, SLACK_CLIENT_SECRET, BETTER_AUTH_SECRET, and a valid BETTER_AUTH_URL on the server.",
+  not_signed_in: "Sign in again before finishing the Slack connection.",
+  invalid_state:
+    "The Slack authorization expired or did not match this app's origin. Start again from Plugins and verify BETTER_AUTH_URL matches the app URL.",
+  authorization_cancelled: "Slack authorization was cancelled.",
+  missing_code: "Slack did not return an authorization code. Please try again.",
+  connection_failed:
+    "Slack MCP authorization could not be completed. Check the Slack app configuration and try connecting again.",
+}
+
+type FigmaConnection = {
+  connectedAt: string
+}
+
+function isFigmaConnection(value: unknown): value is FigmaConnection {
+  return isRecord(value) && typeof value.connectedAt === "string"
+}
+
+const figmaConnectionErrors: Record<string, string> = {
+  not_configured:
+    "Figma MCP OAuth needs BETTER_AUTH_SECRET and a valid BETTER_AUTH_URL on the server.",
+  not_signed_in: "Sign in again before finishing the Figma connection.",
+  invalid_state:
+    "The Figma authorization expired or did not match this app's origin. Start again from Plugins and verify BETTER_AUTH_URL matches the app URL.",
+  authorization_cancelled: "Figma authorization was cancelled.",
+  missing_code: "Figma did not return an authorization code. Please try again.",
+  connection_failed:
+    "Figma OAuth could not be completed. New clients need Figma MCP catalog approval; if this app is already approved, check the server log for the OAuth error details.",
+}
+
 type PendingAttachment = {
   id: string
   filename: string
@@ -341,6 +408,8 @@ export function PromptForm({
   githubConnectionResult,
   googleConnectionResult,
   notionConnectionResult,
+  slackConnectionResult,
+  figmaConnectionResult,
   parallelSearchEnabled,
   parallelSearchConfigured,
   onParallelSearchEnabledChange,
@@ -372,6 +441,8 @@ export function PromptForm({
   githubConnectionResult?: string | null
   googleConnectionResult?: string | null
   notionConnectionResult?: string | null
+  slackConnectionResult?: string | null
+  figmaConnectionResult?: string | null
   selectedPluginIds?: PluginId[]
   onSelectedPluginIdsChange?: (pluginIds: PluginId[]) => void
   parallelSearchEnabled: boolean
@@ -463,7 +534,38 @@ export function PromptForm({
     React.useState(false)
   const [isDisconnectingNotion, setIsDisconnectingNotion] =
     React.useState(false)
+  const [slackConfigured, setSlackConfigured] = React.useState(false)
+  const [slackConnection, setSlackConnection] =
+    React.useState<SlackConnection | null>(null)
+  const [isLoadingSlackStatus, setIsLoadingSlackStatus] = React.useState(false)
+  const [isDisconnectingSlack, setIsDisconnectingSlack] = React.useState(false)
+  const [figmaConfigured, setFigmaConfigured] = React.useState(false)
+  const [figmaStatusLoaded, setFigmaStatusLoaded] = React.useState(false)
+  const [figmaConnection, setFigmaConnection] =
+    React.useState<FigmaConnection | null>(null)
+  const [isLoadingFigmaStatus, setIsLoadingFigmaStatus] = React.useState(false)
+  const [isDisconnectingFigma, setIsDisconnectingFigma] = React.useState(false)
 
+  const [figmaConnectionError, setFigmaConnectionError] = React.useState(
+    figmaConnectionResult && figmaConnectionResult !== "connected"
+      ? getFigmaConnectionError(figmaConnectionResult)
+      : ""
+  )
+  const [figmaConnectionNotice, setFigmaConnectionNotice] = React.useState(
+    figmaConnectionResult === "connected"
+      ? "Figma is connected. Select the Figma design files tool below."
+      : ""
+  )
+  const [slackConnectionError, setSlackConnectionError] = React.useState(
+    slackConnectionResult && slackConnectionResult !== "connected"
+      ? getSlackConnectionError(slackConnectionResult)
+      : ""
+  )
+  const [slackConnectionNotice, setSlackConnectionNotice] = React.useState(
+    slackConnectionResult === "connected"
+      ? "Slack is connected. Select the Slack workspace tool below."
+      : ""
+  )
   const [notionConnectionError, setNotionConnectionError] = React.useState(
     notionConnectionResult && notionConnectionResult !== "connected"
       ? getNotionConnectionError(notionConnectionResult)
@@ -674,6 +776,123 @@ export function PromptForm({
     }
   }, [isPluginDialogOpen, userId])
 
+  React.useEffect(() => {
+    if (!isPluginDialogOpen || !userId) return
+
+    let cancelled = false
+    async function loadSlackStatus() {
+      setIsLoadingSlackStatus(true)
+      try {
+        const response = await fetch("/api/integrations/slack", {
+          cache: "no-store",
+        })
+        const result: unknown = await response.json().catch(() => null)
+        const connection =
+          isRecord(result) && result.connection === null
+            ? null
+            : isRecord(result) && isSlackConnection(result.connection)
+              ? result.connection
+              : undefined
+        if (
+          !response.ok ||
+          !isRecord(result) ||
+          typeof result.configured !== "boolean" ||
+          connection === undefined
+        ) {
+          const message =
+            isRecord(result) && typeof result.error === "string"
+              ? result.error
+              : "Unable to load Slack connection status."
+          throw new Error(message)
+        }
+
+        if (!cancelled) {
+          setSlackConfigured(result.configured)
+          setSlackConnection(connection)
+          if (result.configured) {
+            setSlackConnectionError((current) =>
+              current === slackConnectionErrors.not_configured ? "" : current
+            )
+          }
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setSlackConnectionError(
+            error instanceof Error
+              ? error.message
+              : "Unable to load Slack connection status."
+          )
+        }
+      } finally {
+        if (!cancelled) setIsLoadingSlackStatus(false)
+      }
+    }
+
+    void loadSlackStatus()
+    return () => {
+      cancelled = true
+    }
+  }, [isPluginDialogOpen, userId])
+
+  React.useEffect(() => {
+    if (!isPluginDialogOpen || !userId) return
+
+    let cancelled = false
+    async function loadFigmaStatus() {
+      setIsLoadingFigmaStatus(true)
+      try {
+        const response = await fetch("/api/integrations/figma", {
+          cache: "no-store",
+        })
+        const result: unknown = await response.json().catch(() => null)
+        const connection =
+          isRecord(result) && result.connection === null
+            ? null
+            : isRecord(result) && isFigmaConnection(result.connection)
+              ? result.connection
+              : undefined
+        if (
+          !response.ok ||
+          !isRecord(result) ||
+          typeof result.configured !== "boolean" ||
+          connection === undefined
+        ) {
+          const message =
+            isRecord(result) && typeof result.error === "string"
+              ? result.error
+              : "Unable to load Figma connection status."
+          throw new Error(message)
+        }
+
+        if (!cancelled) {
+          setFigmaConfigured(result.configured)
+          setFigmaStatusLoaded(true)
+          setFigmaConnection(connection)
+          if (result.configured) {
+            setFigmaConnectionError((current) =>
+              current === figmaConnectionErrors.not_configured ? "" : current
+            )
+          }
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setFigmaConnectionError(
+            error instanceof Error
+              ? error.message
+              : "Unable to load Figma connection status."
+          )
+        }
+      } finally {
+        if (!cancelled) setIsLoadingFigmaStatus(false)
+      }
+    }
+
+    void loadFigmaStatus()
+    return () => {
+      cancelled = true
+    }
+  }, [isPluginDialogOpen, userId])
+
   function handleSubmit(event?: React.FormEvent) {
     event?.preventDefault()
     const text = input.trim()
@@ -778,6 +997,112 @@ export function PromptForm({
       return
     }
     setNotionConnectionError("")
+  }
+
+  function getSlackConnectionError(result: string) {
+    return Object.prototype.hasOwnProperty.call(slackConnectionErrors, result)
+      ? slackConnectionErrors[result]
+      : "Slack connection could not be completed."
+  }
+
+  function connectSlack(event: React.MouseEvent<HTMLAnchorElement>) {
+    if (!userId) {
+      event.preventDefault()
+      onRequireAuth()
+      return
+    }
+    if (!slackConfigured) {
+      event.preventDefault()
+      setSlackConnectionError(slackConnectionErrors.not_configured)
+      return
+    }
+    setSlackConnectionError("")
+  }
+
+  function getFigmaConnectionError(result: string) {
+    return Object.prototype.hasOwnProperty.call(figmaConnectionErrors, result)
+      ? figmaConnectionErrors[result]
+      : "Figma connection could not be completed."
+  }
+
+  function connectFigma(event: React.MouseEvent<HTMLAnchorElement>) {
+    if (!userId) {
+      event.preventDefault()
+      onRequireAuth()
+      return
+    }
+    if (!figmaConfigured) {
+      event.preventDefault()
+      setFigmaConnectionError(figmaConnectionErrors.not_configured)
+      return
+    }
+    setFigmaConnectionError("")
+  }
+
+  async function disconnectFigma() {
+    setIsDisconnectingFigma(true)
+    setFigmaConnectionError("")
+
+    try {
+      const response = await fetch("/api/integrations/figma", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ disconnect: true }),
+      })
+      const result: unknown = await response.json().catch(() => null)
+      if (!response.ok) {
+        const message =
+          isRecord(result) && typeof result.error === "string"
+            ? result.error
+            : "Unable to disconnect Figma."
+        throw new Error(message)
+      }
+
+      setFigmaConnection(null)
+      setSelectedPluginIds((current) => current.filter((id) => id !== "figma"))
+      setFigmaConnectionNotice(
+        "Figma was disconnected from this app. Remove its authorization in your Figma account settings to revoke access."
+      )
+    } catch (error) {
+      setFigmaConnectionError(
+        error instanceof Error ? error.message : "Unable to disconnect Figma."
+      )
+    } finally {
+      setIsDisconnectingFigma(false)
+    }
+  }
+
+  async function disconnectSlack() {
+    setIsDisconnectingSlack(true)
+    setSlackConnectionError("")
+
+    try {
+      const response = await fetch("/api/integrations/slack", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ disconnect: true }),
+      })
+      const result: unknown = await response.json().catch(() => null)
+      if (!response.ok) {
+        const message =
+          isRecord(result) && typeof result.error === "string"
+            ? result.error
+            : "Unable to disconnect Slack."
+        throw new Error(message)
+      }
+
+      setSlackConnection(null)
+      setSelectedPluginIds((current) => current.filter((id) => id !== "slack"))
+      setSlackConnectionNotice(
+        "Slack was disconnected from this app. Remove the app in Slack settings to revoke its authorization."
+      )
+    } catch (error) {
+      setSlackConnectionError(
+        error instanceof Error ? error.message : "Unable to disconnect Slack."
+      )
+    } finally {
+      setIsDisconnectingSlack(false)
+    }
   }
 
   async function disconnectNotion() {
@@ -901,6 +1226,16 @@ export function PromptForm({
   )
   const filteredNotionPlugins = notionPlugins.filter((plugin) =>
     `${plugin.name} ${plugin.description} notion`
+      .toLowerCase()
+      .includes(pluginSearch.toLowerCase())
+  )
+  const filteredSlackPlugins = slackPlugins.filter((plugin) =>
+    `${plugin.name} ${plugin.description} slack`
+      .toLowerCase()
+      .includes(pluginSearch.toLowerCase())
+  )
+  const filteredFigmaPlugins = figmaPlugins.filter((plugin) =>
+    `${plugin.name} ${plugin.description} figma`
       .toLowerCase()
       .includes(pluginSearch.toLowerCase())
   )
@@ -1336,7 +1671,8 @@ export function PromptForm({
             !open &&
             (githubConnectionResult ||
               googleConnectionResult ||
-              notionConnectionResult)
+              notionConnectionResult ||
+              slackConnectionResult)
           ) {
             router.replace("/")
           }
@@ -1431,13 +1767,19 @@ export function PromptForm({
                             ? googleConnection
                               ? `Connected as ${googleConnection.email}`
                               : "Disconnected"
-                            : notionIntegrations.some(
+                            : slackIntegrations.some(
                                   (id) => id === selectedIntegration.id
                                 )
-                              ? notionConnection
+                              ? slackConnection
                                 ? "Connected"
                                 : "Disconnected"
-                              : "Coming soon"}
+                              : notionIntegrations.some(
+                                    (id) => id === selectedIntegration.id
+                                  )
+                                ? notionConnection
+                                  ? "Connected"
+                                  : "Disconnected"
+                                : "Coming soon"}
                       </p>
                     </div>
                     {selectedIntegration.id === "github" && (
@@ -1537,6 +1879,86 @@ export function PromptForm({
                             onClick={disconnectNotion}
                           >
                             {isDisconnectingNotion
+                              ? "Disconnecting…"
+                              : "Disconnect"}
+                          </Button>
+                        )}
+                      </>
+                    )}
+                    {slackIntegrations.some(
+                      (id) => id === selectedIntegration.id
+                    ) && (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          render={
+                            <a
+                              href="/api/integrations/slack/connect"
+                              onClick={connectSlack}
+                            />
+                          }
+                          nativeButton={false}
+                          disabled={
+                            isLoadingSlackStatus ||
+                            (Boolean(userId) && !slackConfigured)
+                          }
+                        >
+                          {isLoadingSlackStatus
+                            ? "Checking…"
+                            : slackConnection
+                              ? "Reconnect"
+                              : "Connect"}
+                        </Button>
+                        {slackConnection && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={isDisconnectingSlack}
+                            onClick={disconnectSlack}
+                          >
+                            {isDisconnectingSlack
+                              ? "Disconnecting…"
+                              : "Disconnect"}
+                          </Button>
+                        )}
+                      </>
+                    )}
+                    {figmaIntegrations.some(
+                      (id) => id === selectedIntegration.id
+                    ) && (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          render={
+                            <a
+                              href="/api/integrations/figma/connect"
+                              onClick={connectFigma}
+                            />
+                          }
+                          nativeButton={false}
+                          disabled={
+                            isLoadingFigmaStatus ||
+                            (Boolean(userId) && !figmaConfigured)
+                          }
+                        >
+                          {isLoadingFigmaStatus
+                            ? "Checking…"
+                            : figmaConnection
+                              ? "Reconnect"
+                              : "Connect"}
+                        </Button>
+                        {figmaConnection && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={isDisconnectingFigma}
+                            onClick={disconnectFigma}
+                          >
+                            {isDisconnectingFigma
                               ? "Disconnecting…"
                               : "Disconnect"}
                           </Button>
@@ -1782,6 +2204,105 @@ export function PromptForm({
                         </p>
                       )}
                     </>
+                  ) : slackIntegrations.some(
+                      (id) => id === selectedIntegration.id
+                    ) ? (
+                    <>
+                      {!userId && (
+                        <p className="mb-3 text-xs text-muted-foreground">
+                          Sign in to connect a Slack workspace.
+                        </p>
+                      )}
+                      {userId && !isLoadingSlackStatus && !slackConfigured && (
+                        <p className="mb-3 text-xs text-muted-foreground">
+                          Slack MCP needs SLACK_CLIENT_ID, SLACK_CLIENT_SECRET,
+                          BETTER_AUTH_SECRET, and a valid BETTER_AUTH_URL.
+                          Register this app&apos;s callback URL in your Slack
+                          app.
+                        </p>
+                      )}
+                      {slackConnectionNotice && (
+                        <p
+                          role="status"
+                          className="mb-3 rounded-xl bg-muted p-3 text-sm text-muted-foreground"
+                        >
+                          {slackConnectionNotice}
+                        </p>
+                      )}
+                      {slackConnectionError && (
+                        <p
+                          role="alert"
+                          className="mb-3 rounded-xl bg-destructive/10 p-3 text-sm text-destructive"
+                        >
+                          {slackConnectionError}
+                        </p>
+                      )}
+                      <div className="mb-3">
+                        <h3 className="text-sm font-medium">Slack tools</h3>
+                        <p className="text-xs text-muted-foreground">
+                          Tools are discovered from Slack MCP. Read-only actions
+                          run directly; other actions require your approval. Use
+                          them in standard chat or Agent mode.
+                        </p>
+                      </div>
+                      <div className="grid gap-2">
+                        {filteredSlackPlugins.map((plugin) => {
+                          const Icon = plugin.icon
+                          const isSelected = selectedPluginIds.includes(
+                            plugin.id
+                          )
+                          const isAtLimit =
+                            selectedPluginIds.length >= 3 && !isSelected
+
+                          return (
+                            <button
+                              key={plugin.id}
+                              type="button"
+                              role="checkbox"
+                              aria-checked={isSelected}
+                              disabled={
+                                isAtLimit ||
+                                !slackConnection ||
+                                isLoadingSlackStatus
+                              }
+                              onClick={() => togglePlugin(plugin.id)}
+                              className="flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-checked:border-primary aria-checked:bg-primary/5"
+                            >
+                              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted">
+                                <Icon aria-hidden="true" className="size-4" />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-sm font-medium">
+                                  {plugin.name}
+                                </span>
+                                <span className="block text-xs text-muted-foreground">
+                                  {plugin.description}
+                                </span>
+                              </span>
+                              <span
+                                aria-hidden="true"
+                                className="flex size-5 shrink-0 items-center justify-center rounded-md border text-primary data-[checked=true]:border-primary data-[checked=true]:bg-primary data-[checked=true]:text-primary-foreground"
+                                data-checked={isSelected ? "true" : undefined}
+                              >
+                                {isSelected && (
+                                  <CheckIcon className="size-3.5" />
+                                )}
+                              </span>
+                            </button>
+                          )
+                        })}
+                      </div>
+                      {!slackConnection && (
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          Connect Slack to enable its MCP tools.
+                        </p>
+                      )}
+                      {selectedPluginIds.length === 3 && (
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          You’ve selected the maximum of 3 tools.
+                        </p>
+                      )}
+                    </>
                   ) : notionIntegrations.some(
                       (id) => id === selectedIntegration.id
                     ) ? (
@@ -1884,6 +2405,107 @@ export function PromptForm({
                         </p>
                       )}
                     </>
+                  ) : figmaIntegrations.some(
+                      (id) => id === selectedIntegration.id
+                    ) ? (
+                    <>
+                      {!userId && (
+                        <p className="mb-3 text-xs text-muted-foreground">
+                          Sign in to connect a Figma account.
+                        </p>
+                      )}
+                      {userId &&
+                        figmaStatusLoaded &&
+                        !isLoadingFigmaStatus &&
+                        !figmaConfigured && (
+                          <p className="mb-3 text-xs text-muted-foreground">
+                            Figma MCP OAuth needs BETTER_AUTH_SECRET and a valid
+                            BETTER_AUTH_URL. This app must also be approved in
+                            the Figma MCP catalog.
+                          </p>
+                        )}
+                      {figmaConnectionNotice && (
+                        <p
+                          role="status"
+                          className="mb-3 rounded-xl bg-muted p-3 text-sm text-muted-foreground"
+                        >
+                          {figmaConnectionNotice}
+                        </p>
+                      )}
+                      {figmaConnectionError && (
+                        <p
+                          role="alert"
+                          className="mb-3 rounded-xl bg-destructive/10 p-3 text-sm text-destructive"
+                        >
+                          {figmaConnectionError}
+                        </p>
+                      )}
+                      <div className="mb-3">
+                        <h3 className="text-sm font-medium">Figma tools</h3>
+                        <p className="text-xs text-muted-foreground">
+                          Tools are discovered from Figma MCP. Read-only actions
+                          run directly; other actions require your approval. Use
+                          them in standard chat or Agent mode.
+                        </p>
+                      </div>
+                      <div className="grid gap-2">
+                        {filteredFigmaPlugins.map((plugin) => {
+                          const Icon = plugin.icon
+                          const isSelected = selectedPluginIds.includes(
+                            plugin.id
+                          )
+                          const isAtLimit =
+                            selectedPluginIds.length >= 3 && !isSelected
+
+                          return (
+                            <button
+                              key={plugin.id}
+                              type="button"
+                              role="checkbox"
+                              aria-checked={isSelected}
+                              disabled={
+                                isAtLimit ||
+                                !figmaConnection ||
+                                isLoadingFigmaStatus
+                              }
+                              onClick={() => togglePlugin(plugin.id)}
+                              className="flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-checked:border-primary aria-checked:bg-primary/5"
+                            >
+                              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted">
+                                <Icon aria-hidden="true" className="size-4" />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-sm font-medium">
+                                  {plugin.name}
+                                </span>
+                                <span className="block text-xs text-muted-foreground">
+                                  {plugin.description}
+                                </span>
+                              </span>
+                              <span
+                                aria-hidden="true"
+                                className="flex size-5 shrink-0 items-center justify-center rounded-md border text-primary data-[checked=true]:border-primary data-[checked=true]:bg-primary data-[checked=true]:text-primary-foreground"
+                                data-checked={isSelected ? "true" : undefined}
+                              >
+                                {isSelected && (
+                                  <CheckIcon className="size-3.5" />
+                                )}
+                              </span>
+                            </button>
+                          )
+                        })}
+                      </div>
+                      {!figmaConnection && (
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          Connect Figma to enable its MCP tools.
+                        </p>
+                      )}
+                      {selectedPluginIds.length === 3 && (
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          You’ve selected the maximum of 3 tools.
+                        </p>
+                      )}
+                    </>
                   ) : (
                     <p className="rounded-2xl border border-dashed p-5 text-sm text-muted-foreground">
                       This integration is not available yet. Its connection
@@ -1899,6 +2521,12 @@ export function PromptForm({
                         (id) => id === integration.id
                       )
                       const isNotionIntegration = notionIntegrations.some(
+                        (id) => id === integration.id
+                      )
+                      const isSlackIntegration = slackIntegrations.some(
+                        (id) => id === integration.id
+                      )
+                      const isFigmaIntegration = figmaIntegrations.some(
                         (id) => id === integration.id
                       )
 
@@ -2011,6 +2639,82 @@ export function PromptForm({
                               )}
                             </>
                           )}
+                          {isSlackIntegration && (
+                            <>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                render={
+                                  <a
+                                    href="/api/integrations/slack/connect"
+                                    onClick={connectSlack}
+                                  />
+                                }
+                                nativeButton={false}
+                                disabled={
+                                  isLoadingSlackStatus ||
+                                  (Boolean(userId) && !slackConfigured)
+                                }
+                              >
+                                {isLoadingSlackStatus
+                                  ? "Checking…"
+                                  : slackConnection
+                                    ? "Reconnect"
+                                    : "Connect"}
+                              </Button>
+                              {slackConnection && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={isDisconnectingSlack}
+                                  onClick={disconnectSlack}
+                                >
+                                  {isDisconnectingSlack
+                                    ? "Disconnecting…"
+                                    : "Disconnect"}
+                                </Button>
+                              )}
+                            </>
+                          )}
+                          {isFigmaIntegration && (
+                            <>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                render={
+                                  <a
+                                    href="/api/integrations/figma/connect"
+                                    onClick={connectFigma}
+                                  />
+                                }
+                                nativeButton={false}
+                                disabled={
+                                  isLoadingFigmaStatus ||
+                                  (Boolean(userId) && !figmaConfigured)
+                                }
+                              >
+                                {isLoadingFigmaStatus
+                                  ? "Checking…"
+                                  : figmaConnection
+                                    ? "Reconnect"
+                                    : "Connect"}
+                              </Button>
+                              {figmaConnection && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={isDisconnectingFigma}
+                                  onClick={disconnectFigma}
+                                >
+                                  {isDisconnectingFigma
+                                    ? "Disconnecting…"
+                                    : "Disconnect"}
+                                </Button>
+                              )}
+                            </>
+                          )}
                         </div>
                       )
                     })}
@@ -2035,7 +2739,15 @@ export function PromptForm({
                           (id) => id === selectedIntegrationId
                         )
                       ? `${selectedPluginIds.length} of 3 tools enabled`
-                      : "Choose a plugin to view its tools"}
+                      : slackIntegrations.some(
+                            (id) => id === selectedIntegrationId
+                          )
+                        ? `${selectedPluginIds.length} of 3 tools enabled`
+                        : figmaIntegrations.some(
+                              (id) => id === selectedIntegrationId
+                            )
+                          ? `${selectedPluginIds.length} of 3 tools enabled`
+                          : "Choose a plugin to view its tools"}
               </p>
               <Dialog.Close render={<Button type="button">Done</Button>} />
             </div>

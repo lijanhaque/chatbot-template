@@ -6,7 +6,20 @@ import { useRouter } from "next/navigation"
 
 import { authClient } from "@/lib/auth-client"
 
-export function AuthForm({ mode }: { mode: "login" | "signup" }) {
+type AuthProviderAvailability = {
+  google: boolean
+  github: boolean
+}
+
+type SignInProvider = "google" | "github"
+
+export function AuthForm({
+  mode,
+  providers,
+}: {
+  mode: "login" | "signup"
+  providers: AuthProviderAvailability
+}) {
   const router = useRouter()
   const isSignup = mode === "signup"
   const [name, setName] = React.useState("")
@@ -21,9 +34,18 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     setIsPending(true)
 
     try {
+      const emailAddress = email.trim()
       const result = isSignup
-        ? await authClient.signUp.email({ name: name.trim(), email, password })
-        : await authClient.signIn.email({ email, password })
+        ? await authClient.signUp.email({
+            name: name.trim(),
+            email: emailAddress,
+            password,
+            callbackURL: "/",
+          })
+        : await authClient.signIn.email({
+            email: emailAddress,
+            password,
+          })
 
       if (result.error) {
         setError(result.error.message ?? "Authentication failed.")
@@ -43,11 +65,42 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     }
   }
 
+  async function handleSocialSignIn(provider: SignInProvider) {
+    setError("")
+    setIsPending(true)
+
+    try {
+      const result = await authClient.signIn.social({
+        provider,
+        callbackURL: "/",
+      })
+
+      if (result.error) {
+        setError(result.error.message ?? "Authentication failed.")
+      }
+    } catch (caughtError) {
+      setError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "Authentication failed. Please try again."
+      )
+    } finally {
+      setIsPending(false)
+    }
+  }
+
+  const enabledProviders = (["google", "github"] as const).filter(
+    (provider) => providers[provider]
+  )
+
   return (
     <main className="flex min-h-full items-center justify-center px-6 py-12">
       <div className="w-full max-w-sm rounded-3xl border bg-card p-7 shadow-sm">
         <div className="mb-7">
-          <Link href="/" className="text-sm font-semibold text-muted-foreground">
+          <Link
+            href="/"
+            className="text-sm font-semibold text-muted-foreground"
+          >
             Vertix
           </Link>
           <h1 className="mt-4 text-2xl font-semibold tracking-tight">
@@ -60,6 +113,29 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           </p>
         </div>
 
+        {enabledProviders.length > 0 && (
+          <>
+            <div className="space-y-2">
+              {enabledProviders.map((provider) => (
+                <button
+                  key={provider}
+                  type="button"
+                  disabled={isPending}
+                  onClick={() => handleSocialSignIn(provider)}
+                  className="flex h-10 w-full items-center justify-center rounded-xl border bg-background px-4 text-sm font-medium transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
+                >
+                  Continue with {provider === "google" ? "Google" : "GitHub"}
+                </button>
+              ))}
+            </div>
+            <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
+              <span className="h-px flex-1 bg-border" />
+              or continue with email
+              <span className="h-px flex-1 bg-border" />
+            </div>
+          </>
+        )}
+
         <form className="space-y-4" onSubmit={handleSubmit}>
           {isSignup && (
             <label className="block space-y-1.5 text-sm font-medium">
@@ -67,9 +143,10 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
               <input
                 autoComplete="name"
                 required
+                maxLength={100}
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                className="h-10 w-full rounded-xl border bg-background px-3 font-normal outline-none transition focus-visible:ring-3 focus-visible:ring-ring/30"
+                className="h-10 w-full rounded-xl border bg-background px-3 font-normal transition outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
               />
             </label>
           )}
@@ -79,9 +156,10 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
               type="email"
               autoComplete="email"
               required
+              maxLength={320}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              className="h-10 w-full rounded-xl border bg-background px-3 font-normal outline-none transition focus-visible:ring-3 focus-visible:ring-ring/30"
+              className="h-10 w-full rounded-xl border bg-background px-3 font-normal transition outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
             />
           </label>
           <label className="block space-y-1.5 text-sm font-medium">
@@ -94,7 +172,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
               required
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              className="h-10 w-full rounded-xl border bg-background px-3 font-normal outline-none transition focus-visible:ring-3 focus-visible:ring-ring/30"
+              className="h-10 w-full rounded-xl border bg-background px-3 font-normal transition outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
             />
           </label>
           {error && (
@@ -108,12 +186,23 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             className="flex h-10 w-full items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-50"
           >
             {isPending
-              ? "Please wait…"
+              ? "Please wait..."
               : isSignup
                 ? "Create account"
                 : "Sign in"}
           </button>
         </form>
+
+        {!isSignup && (
+          <div className="mt-4 flex flex-col items-center gap-2 text-sm">
+            <Link
+              href="/forgot-password"
+              className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </div>
+        )}
 
         <p className="mt-6 text-center text-sm text-muted-foreground">
           {isSignup ? "Already have an account?" : "New to Vertix?"}{" "}

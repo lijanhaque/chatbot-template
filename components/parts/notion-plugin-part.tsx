@@ -3,12 +3,12 @@
 import { Button } from "@/components/ui/button"
 import { BlocksIcon } from "@/components/coolicons"
 import { StatusIcon } from "@/components/status-icon"
+import { TraceIcon, TraceLine, TraceTitle } from "@/components/ui/trace"
 import {
-  TraceIcon,
-  TraceLine,
-  TraceTitle,
-} from "@/components/ui/trace"
-import { type NotionPluginToolPart } from "@/tools"
+  type FigmaPluginToolPart,
+  type NotionPluginToolPart,
+  type SlackPluginToolPart,
+} from "@/tools"
 
 export function NotionPluginPart({
   part,
@@ -17,18 +17,80 @@ export function NotionPluginPart({
   part: NotionPluginToolPart
   onApproval: (approvalId: string, approved: boolean) => void
 }) {
-  if (!part.toolName.startsWith("notion-")) return null
+  return (
+    <McpPluginPart
+      part={part}
+      onApproval={onApproval}
+      provider="Notion"
+      isProviderTool={(toolName) => toolName.startsWith("notion-")}
+      prefixPattern={/^notion-/}
+    />
+  )
+}
+
+export function SlackPluginPart({
+  part,
+  onApproval,
+}: {
+  part: SlackPluginToolPart
+  onApproval: (approvalId: string, approved: boolean) => void
+}) {
+  return (
+    <McpPluginPart
+      part={part}
+      onApproval={onApproval}
+      provider="Slack"
+      isProviderTool={(toolName) => /^slack[-_]/.test(toolName)}
+      prefixPattern={/^slack[-_]/}
+    />
+  )
+}
+
+export function FigmaPluginPart({
+  part,
+  onApproval,
+}: {
+  part: FigmaPluginToolPart
+  onApproval: (approvalId: string, approved: boolean) => void
+}) {
+  return (
+    <McpPluginPart
+      part={part}
+      onApproval={onApproval}
+      provider="Figma"
+      isProviderTool={(toolName) => toolName.startsWith("figma-")}
+      prefixPattern={/^figma-/}
+    />
+  )
+}
+
+function McpPluginPart({
+  part,
+  onApproval,
+  provider,
+  isProviderTool,
+  prefixPattern,
+}: {
+  part: NotionPluginToolPart | SlackPluginToolPart | FigmaPluginToolPart
+  onApproval: (approvalId: string, approved: boolean) => void
+  provider: "Notion" | "Slack" | "Figma"
+  isProviderTool: (toolName: string) => boolean
+  prefixPattern: RegExp
+}) {
+  if (!isProviderTool(part.toolName)) return null
 
   const toolName = part.toolName
-    .replace(/^notion-/, "")
-    .split("-")
+    .replace(prefixPattern, "")
+    .split(/[-_]/)
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ")
 
   if (part.state === "approval-requested") {
     return (
       <div className="space-y-2 rounded-xl border bg-background p-3 text-sm">
-        <p className="font-medium">Approve Notion {toolName}?</p>
+        <p className="font-medium">
+          Approve {provider} {toolName}?
+        </p>
         <pre className="max-h-32 overflow-auto rounded-lg bg-muted p-2 text-xs whitespace-pre-wrap">
           {formatValue(part.input)}
         </pre>
@@ -56,7 +118,7 @@ export function NotionPluginPart({
   if (part.state === "output-denied") {
     return (
       <p className="text-sm text-muted-foreground">
-        Notion {toolName} was not approved.
+        {provider} {toolName} was not approved.
       </p>
     )
   }
@@ -64,7 +126,7 @@ export function NotionPluginPart({
   if (part.state === "output-error") {
     return (
       <p role="alert" className="text-sm text-destructive">
-        Notion {toolName} failed: {part.errorText}
+        {provider} {toolName} failed: {part.errorText}
       </p>
     )
   }
@@ -77,8 +139,8 @@ export function NotionPluginPart({
         </TraceIcon>
         <TraceTitle>
           {part.state === "approval-responded"
-            ? `Waiting for Notion ${toolName}`
-            : `Using Notion ${toolName}`}
+            ? `Waiting for ${provider} ${toolName}`
+            : `Using ${provider} ${toolName}`}
         </TraceTitle>
       </TraceLine>
     )
@@ -86,7 +148,9 @@ export function NotionPluginPart({
 
   return (
     <div className="space-y-2 text-sm">
-      <p className="text-muted-foreground">Notion {toolName} result</p>
+      <p className="text-muted-foreground">
+        {provider} {toolName} result
+      </p>
       <pre className="max-h-64 overflow-auto rounded-lg border bg-background p-3 text-xs whitespace-pre-wrap">
         {formatValue(part.output)}
       </pre>

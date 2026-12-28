@@ -44,6 +44,7 @@ const availableTools: { id: PluginId; name: string }[] = [
   { id: "google-docs", name: "Google Docs" },
   { id: "google-sheets", name: "Google Sheets" },
   { id: "notion", name: "Notion" },
+  { id: "slack", name: "Slack" },
 ]
 
 export function ProjectWorkspace({

@@ -1,6 +1,7 @@
 import { relations, sql } from "drizzle-orm"
 import {
   boolean,
+  bigint,
   date,
   index,
   integer,
@@ -101,6 +102,17 @@ export const verification = pgTable(
       .defaultNow(),
   },
   (table) => [index("verification_identifier_idx").on(table.identifier)]
+)
+
+export const authRateLimit = pgTable(
+  "auth_rate_limit",
+  {
+    id: text("id").primaryKey(),
+    key: text("key").notNull(),
+    count: integer("count").notNull(),
+    lastRequest: bigint("last_request", { mode: "number" }).notNull(),
+  },
+  (table) => [uniqueIndex("auth_rate_limit_key_idx").on(table.key)]
 )
 
 export const profiles = pgTable("profiles", {
@@ -394,6 +406,46 @@ export const notionConnections = pgTable("notion_connections", {
     .defaultNow(),
 })
 
+export const slackConnections = pgTable("slack_connections", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  encryptedTokens: text("encrypted_tokens"),
+  tokensFingerprint: text("tokens_fingerprint"),
+  encryptedAuthorizationServerInformation: text(
+    "encrypted_authorization_server_information"
+  ),
+  encryptedCodeVerifier: text("encrypted_code_verifier"),
+  oauthState: text("oauth_state"),
+  connectedAt: timestamp("connected_at", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+})
+
+export const figmaConnections = pgTable("figma_connections", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  encryptedTokens: text("encrypted_tokens"),
+  tokensFingerprint: text("tokens_fingerprint"),
+  encryptedClientInformation: text("encrypted_client_information"),
+  clientInformationDynamicallyRegistered: boolean(
+    "client_information_dynamically_registered"
+  )
+    .notNull()
+    .default(false),
+  encryptedAuthorizationServerInformation: text(
+    "encrypted_authorization_server_information"
+  ),
+  encryptedCodeVerifier: text("encrypted_code_verifier"),
+  oauthState: text("oauth_state"),
+  connectedAt: timestamp("connected_at", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+})
+
 export const userRelations = relations(user, ({ many, one }) => ({
   account: many(account),
   conversations: many(conversations),
@@ -401,6 +453,8 @@ export const userRelations = relations(user, ({ many, one }) => ({
   githubInstallations: many(githubInstallations),
   googleConnection: one(googleConnections),
   notionConnection: one(notionConnections),
+  slackConnection: one(slackConnections),
+  figmaConnection: one(figmaConnections),
   mcpIntegrations: many(mcpIntegrations),
   profile: one(profiles),
   sessions: many(session),
