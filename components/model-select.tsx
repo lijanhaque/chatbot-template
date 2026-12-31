@@ -8,16 +8,20 @@ import { Check, ChevronDown, Search, Star, X } from "@/components/coolicons"
 import { type GatewayModel } from "@/lib/models"
 import { cn } from "@/lib/utils"
 
-const providers = ["All", "Google", "Groq", "OpenRouter"] as const
+const providers = ["All", "Google", "Groq", "OpenRouter", "Vertex"] as const
 type ProviderFilter = (typeof providers)[number]
 
 function getProvider(model: GatewayModel): Exclude<ProviderFilter, "All"> {
+  if (model.id.startsWith("vertex-")) return "Vertex"
   if (model.id.startsWith("google-")) return "Google"
   if (model.id.startsWith("groq-")) return "Groq"
   return "OpenRouter"
 }
 
 function getModelSummary(model: GatewayModel, provider: string) {
+  if (provider === "Vertex") {
+    return `Vertex model routed through OpenRouter`
+  }
   if (model.id.includes("gemini")) return "Google Gemini model"
   if (model.id.includes("qwen")) return "Qwen model hosted by Groq"
   if (model.id.includes("gpt-oss")) return "Open-weight model hosted by Groq"
@@ -52,6 +56,26 @@ function ProviderLogo({
           d="m18.445 4.406-9.468 13.74 7.341.665-1.69 9.578 9.469-13.74-7.342-.664 1.69-9.579Z"
         />
       </svg>
+    )
+  }
+
+  if (provider === "Vertex") {
+    return (
+      <span className="vertix-mark" aria-hidden="true">
+        <svg
+          viewBox="0 0 32 32"
+          className="size-5"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M6.5 7.5h5.2L16 20.8l4.3-13.3h5.2L16 27 6.5 7.5Z"
+            fill="currentColor"
+          />
+          <circle cx="25.5" cy="7" r="2" fill="currentColor" />
+          <circle cx="7" cy="24.5" r="1.5" fill="currentColor" opacity=".65" />
+        </svg>
+      </span>
     )
   }
 

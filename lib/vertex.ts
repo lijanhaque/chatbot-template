@@ -2,6 +2,13 @@ import { google } from "@ai-sdk/google"
 import { groq } from "@ai-sdk/groq"
 import { createOpenRouter } from "@openrouter/ai-sdk-provider"
 import { customProvider } from "ai"
+import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
+const openai = createOpenAICompatible({
+  name: 'openai',
+    apiKey: process.env.TOKEN_BD_API_KEY,
+      baseURL: 'https://api.tokens.bd/v1',
+        includeUsage: true, // Include usage information in streaming responses
+        });
 
 const openrouter = createOpenRouter({
   apiKey: process.env.OPENROUTER_API_KEY,
@@ -50,6 +57,9 @@ export const vertex = customProvider({
     ),
     "openrouter-liquid-free": openrouter("liquid/lfm-3-1.7b:free"),
     "openrouter-muse-ember-free": openrouter("meta/muse-ember-1.1:free"),
+    "vertex-deepseek-v4.1-flash": openrouter("deepseek/deepseek-v4.1-flash-1214"),
+    "vertex-gpt-6-luna": openrouter("openai/gpt-6-luna"),
   },
+
   fallbackProvider: google,
 })

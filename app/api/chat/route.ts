@@ -939,6 +939,13 @@ export async function POST(req: Request) {
                 },
               }
             : {}),
+          ...(modelId.startsWith("vertex-")
+            ? {
+                openrouter: {
+                  reasoningEffort: "medium",
+                },
+              }
+            : {}),
         },
         toolApproval,
         experimental_toolApprovalSecret: process.env.BETTER_AUTH_SECRET,

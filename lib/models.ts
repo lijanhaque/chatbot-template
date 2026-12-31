@@ -74,6 +74,14 @@ export const MODELS = [
     id: "openrouter-muse-ember-free",
     name: "OpenRouter Meta Muse Ember 1.1 (Free)",
   },
+  {
+    id: "vertex-deepseek-v4.1-flash",
+    name: "Vertex DeepSeek V4.1 Flash",
+  },
+  {
+    id: "vertex-gpt-6-luna",
+    name: "Vertex OpenAI GPT-6 Luna",
+  },
 ]
 
 export const DEFAULT_MODEL = MODELS[0].id
