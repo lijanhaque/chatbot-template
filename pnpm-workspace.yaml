@@ -13,3 +13,7 @@ allowBuilds:
   tesseract.js: true
   "@mongodb-js/zstd": true
   node-liblzma: false
+
+permissions:
+  ai:
+    skills: true

@@ -1,4 +1,3 @@
-
 {
   // ==========================================
   // EDITOR
@@ -155,5 +154,6 @@
   "extensions.autoCheckUpdates": true,
   "workbench.startupEditor": "none",
   "workbench.editor.enablePreview": false,
-  "problems.decorations.enabled": true
+  "problems.decorations.enabled": true,
+  "cSpell.words": ["qwen"]
 }

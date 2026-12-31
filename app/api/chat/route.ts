@@ -9,6 +9,7 @@ import {
   validateUIMessages,
   type ToolApprovalConfiguration,
 } from "ai"
+import { after } from "next/server"
 import { z } from "zod"
 
 import {
@@ -64,6 +65,8 @@ import {
 } from "@/lib/account"
 import { createConversation, saveConversationMessages } from "@/lib/chat-store"
 import { getProject, getProjectContext } from "@/lib/projects"
+import { telemetry } from "@/lib/raindrop"
+import { getUserId } from "@/lib/user"
 import { getSession } from "@/lib/session"
 import { PLAN_CONFIG } from "@/lib/plans"
 import { checkUserRateLimit, rateLimitResponse } from "@/lib/rate-limit"
@@ -693,6 +696,8 @@ export async function POST(req: Request) {
   const IMAGES_IN_SEARCH =
     "When web search results include image URLs, present them inline in your response using markdown image syntax `![alt](url)` so the user can see photos directly. Always pair images with their source URL and a one-line caption. Do not fabricate image URLs — only render images returned by the search tool."
 
+  after(() => telemetry.flush());
+
   let result: ReturnType<typeof streamText<typeof tools>>
   try {
     const activeGroups: GroupId[] = ["chat", "research"]
@@ -921,13 +926,15 @@ export async function POST(req: Request) {
         }),
       })) as unknown as ReturnType<typeof streamText<typeof tools>>
     } else {
-      result = streamText({
+       result = streamText({
         model: vertex.languageModel(modelId),
         messages: modelMessages,
         toolChoice: "auto",
         system,
         tools,
         activeTools,
+        runtimeContext: { userId: session.user.id, conversationId },
+        telemetry: { includeRuntimeContext: { userId: true, conversationId: true } },
         providerOptions: {
           ...(modelId.startsWith("google-")
             ? {
