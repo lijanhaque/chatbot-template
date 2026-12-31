@@ -48,8 +48,8 @@ async function runCase(
       activeTools,
       toolChoice: "auto",
       prepareStep: ({ steps, stepNumber }) => {
-        const canvasUsed = steps.some((s) =>
-          s.toolCalls.some((tc) => tc?.toolName === "create_react_canvas")
+        const canvasUsed = steps.some((s: { toolCalls: unknown[] }) =>
+          s.toolCalls.some((tc: { toolName?: unknown }) => tc?.toolName === "create_react_canvas")
         )
         if (canvasUsed)
           return { messages: pruneCanvasToolResults(messages) };
