@@ -30,6 +30,8 @@ describe("isModelAllowed", () => {
       "openrouter-glm-latest-free",
       "openrouter-nvidia-lightning-free",
       "openrouter-muse-ember-free",
+      "vertex-deepseek-v4.1-flash",
+      "vertex-gpt-6-luna",
     ])
     expect(isModelAllowed("unsupported-model")).toBe(false)
   })
