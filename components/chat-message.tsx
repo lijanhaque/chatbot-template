@@ -28,6 +28,7 @@ import {
   ExtractDocumentPart,
   GenerateFilePart,
   MemoryPart,
+  PlanPart,
   PresentReportPart,
 } from "@/components/parts/agent-tools-part"
 import { CodeExecutionPart } from "@/components/parts/code-execution-part"
@@ -90,7 +91,7 @@ type StepPart = Extract<
       | "tool-addMemory"
       | "tool-extract_document"
       | "tool-generate_file"
-      | "tool-present_report"
+      | "tool-create_plan"
   }
 >
 
@@ -103,6 +104,7 @@ type StandaloneVisualPart = Extract<
       | "tool-create_chart"
       | "tool-stock_chart"
       | "tool-generate_image"
+      | "tool-present_report"
   }
 >
 
@@ -494,9 +496,9 @@ export function ChatMessage({
                             isStreaming={isStreaming}
                           />
                         )
-                      case "tool-present_report":
+                      case "tool-create_plan":
                         return (
-                          <PresentReportPart
+                          <PlanPart
                             key={part.toolCallId}
                             part={part}
                             isStreaming={isStreaming}
@@ -523,6 +525,12 @@ export function ChatMessage({
             ) : block.type === "tool-create_chart" ||
               block.type === "tool-stock_chart" ? (
               <ChartPart
+                key={block.toolCallId}
+                part={block}
+                isStreaming={isStreaming}
+              />
+            ) : block.type === "tool-present_report" ? (
+              <PresentReportPart
                 key={block.toolCallId}
                 part={block}
                 isStreaming={isStreaming}
@@ -697,9 +705,7 @@ function ImageGenerationOutput({
     imageSize: ImageGenerationOutput["imageSize"]
   }) => void
 }) {
-  const [aspectRatio, setAspectRatio] = React.useState(
-    part.output.aspectRatio
-  )
+  const [aspectRatio, setAspectRatio] = React.useState(part.output.aspectRatio)
   const [imageSize, setImageSize] = React.useState(part.output.imageSize)
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -748,8 +754,7 @@ function ImageGenerationOutput({
             value={imageSize}
             onChange={(event) =>
               setImageSize(
-                event.currentTarget
-                  .value as ImageGenerationOutput["imageSize"]
+                event.currentTarget.value as ImageGenerationOutput["imageSize"]
               )
             }
             className="h-8 rounded-md border bg-background px-2 text-foreground"
@@ -822,7 +827,8 @@ function isStandaloneVisualPart(
     part.type === "tool-create_react_canvas" ||
     part.type === "tool-create_chart" ||
     part.type === "tool-stock_chart" ||
-    part.type === "tool-generate_image"
+    part.type === "tool-generate_image" ||
+    part.type === "tool-present_report"
   )
 }
 
@@ -843,7 +849,7 @@ function formatToolName(toolName: string) {
 function isStepPart(part: ChatMessagePart): part is StepPart {
   // An unanswered question shows in the QuestionCard, not in the Trace.
   if (part.type === "tool-ask_user") {
-    return part.state === "output-available"
+    return part.state === "output-available" || part.state === "output-error"
   }
 
   return (
@@ -864,8 +870,7 @@ function isStepPart(part: ChatMessagePart): part is StepPart {
     part.type === "tool-searchMemories" ||
     part.type === "tool-addMemory" ||
     part.type === "tool-extract_document" ||
-    part.type === "tool-generate_file" ||
-    part.type === "tool-present_report"
+    part.type === "tool-generate_file"
   )
 }
 

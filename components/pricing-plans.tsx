@@ -4,6 +4,8 @@ import * as React from "react"
 import Link from "next/link"
 
 import { startBillingPortalSession } from "@/app/actions/stripe"
+import { Check } from "@/components/coolicons"
+import { VertixLogo } from "@/components/vertix-logo"
 import { PLAN_CONFIG, type PaidPlanId, type PlanId } from "@/lib/billing/plans"
 
 const planCards: {
@@ -67,38 +69,48 @@ export function PricingPlans({
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-5 pb-16 sm:px-8">
-      <header className="flex h-16 items-center justify-between border-b">
-        <Link
-          href="/"
-          className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+    <div className="mx-auto min-h-full w-full max-w-6xl px-5 pb-12 sm:px-8 sm:pb-16">
+      <header className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-b py-3">
+        <VertixLogo className="gap-2" dotClassName="size-8 text-sm" />
+        <nav
+          aria-label="Billing navigation"
+          className="flex items-center gap-4"
         >
-          Back to chat
-        </Link>
-        <Link
-          href="/settings"
-          className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-        >
-          Settings
-        </Link>
+          <Link
+            href="/"
+            className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+          >
+            Back to chat
+          </Link>
+          {isAuthenticated && (
+            <Link
+              href="/settings"
+              className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              Settings
+            </Link>
+          )}
+        </nav>
       </header>
 
-      <main className="pt-12 sm:pt-16">
-        <div className="max-w-2xl">
-          <p className="text-sm font-medium text-primary">Vertix plans</p>
-          <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">
-            More room for your work.
+      <main className="pt-9 sm:pt-14">
+        <div className="max-w-3xl">
+          <p className="text-sm font-medium text-muted-foreground">
+            Plans and usage
+          </p>
+          <h1 className="mt-3 max-w-2xl text-4xl leading-[1.08] font-semibold tracking-tight sm:text-5xl">
+            More space for the work that matters.
           </h1>
-          <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">
-            Choose a monthly plan with limits that fit how often you use AI.
-            Every plan resets its daily allowances at midnight UTC.
+          <p className="mt-4 max-w-2xl text-base leading-7 text-muted-foreground">
+            Choose the room you need for research, connected tools, and longer
+            projects. Daily allowances reset at midnight UTC.
           </p>
         </div>
 
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-y py-4">
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/30 px-4 py-3 sm:px-5">
           <p className="text-sm text-muted-foreground">
             {isAuthenticated
-              ? `Current plan: ${PLAN_CONFIG[currentPlan].name}`
+              ? `Your current plan is ${PLAN_CONFIG[currentPlan].name}.`
               : "Sign in to choose a plan"}
           </p>
           {canManageBilling && (
@@ -127,7 +139,7 @@ export function PricingPlans({
             {billingError}
           </p>
         )}
-        <div className="mt-7 grid gap-4 md:grid-cols-3">
+        <div className="mt-6 grid items-stretch gap-4 md:grid-cols-2 lg:grid-cols-3">
           {planCards.map((plan) => {
             const config = PLAN_CONFIG[plan.id]
             const isCurrent = isAuthenticated && currentPlan === plan.id
@@ -146,19 +158,21 @@ export function PricingPlans({
             return (
               <article
                 key={plan.id}
-                className={`flex min-h-full flex-col border p-5 sm:p-6 ${
+                className={`flex min-w-0 flex-col rounded-2xl border p-5 sm:p-6 ${
                   plan.id === "pro"
-                    ? "border-primary/60 bg-primary/[0.035]"
-                    : "border-border"
+                    ? "border-primary/50 bg-card shadow-sm"
+                    : "border-border bg-card"
                 }`}
               >
                 <div className="flex items-center justify-between gap-3">
-                  <h2 className="text-xl font-semibold">{config.name}</h2>
+                  <div>
+                    <h2 className="text-xl font-semibold">{config.name}</h2>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                      {plan.description}
+                    </p>
+                  </div>
                 </div>
-                <p className="mt-2 min-h-10 text-sm leading-relaxed text-muted-foreground">
-                  {plan.description}
-                </p>
-                <p className="mt-6">
+                <p className="mt-7">
                   <span className="text-4xl font-semibold tracking-tight">
                     {config.priceCents === 0
                       ? "Free"
@@ -176,27 +190,29 @@ export function PricingPlans({
                     : "No payment method required."}
                 </p>
 
-                <ul className="mt-6 space-y-3 border-t pt-5 text-sm">
+                <ul className="mt-6 flex-1 space-y-3 border-t pt-5 text-sm leading-5">
                   {features.map((feature) => (
                     <li key={feature} className="flex gap-2.5">
                       <span
                         aria-hidden="true"
-                        className="mt-1 size-1.5 shrink-0 rounded-full bg-primary"
-                      />
+                        className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"
+                      >
+                        <Check className="size-3" aria-hidden="true" />
+                      </span>
                       <span>{feature}</span>
                     </li>
                   ))}
                 </ul>
 
-                <div className="mt-auto pt-7">
+                <div className="pt-7">
                   {isCurrent ? (
-                    <span className="flex h-10 items-center justify-center border text-sm font-medium">
+                    <span className="flex h-11 items-center justify-center rounded-xl border bg-muted/40 text-sm font-medium">
                       Current plan
                     </span>
                   ) : !isAuthenticated ? (
                     <Link
                       href="/login"
-                      className="flex h-10 items-center justify-center border text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      className="flex h-11 items-center justify-center rounded-xl border text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                       Sign in to choose
                     </Link>
@@ -205,19 +221,19 @@ export function PricingPlans({
                       type="button"
                       disabled={!canManageBilling || isOpeningPortal}
                       onClick={() => void openBillingPortal()}
-                      className="flex h-10 w-full items-center justify-center border text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
+                      className="flex h-11 w-full items-center justify-center rounded-xl border text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       Manage billing
                     </button>
                   ) : paidPlanId !== null ? (
                     <Link
                       href={`/checkout?plan=${paidPlanId}`}
-                      className="flex h-10 w-full items-center justify-center bg-primary px-4 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+                      className="flex h-11 w-full items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                       Continue with {config.name}
                     </Link>
                   ) : (
-                    <span className="flex h-10 items-center justify-center border text-sm font-medium text-muted-foreground">
+                    <span className="flex h-11 items-center justify-center rounded-xl border text-sm font-medium text-muted-foreground">
                       Included
                     </span>
                   )}

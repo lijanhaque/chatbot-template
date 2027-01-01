@@ -4,6 +4,7 @@ import { askUser } from "./ask_user"
 import { createAcademicResearchTool } from "./academic_research"
 import { createCanvas } from "./canvas"
 import { createChart } from "./create_chart"
+import { createPlan } from "./create_plan"
 import { extractDocument } from "./extract_document"
 import { createGenerateFileTool } from "./generate_file"
 import { createImageGenerationTool } from "./generate_image"
@@ -47,6 +48,7 @@ type ChatTools = typeof baseTools & {
   create_react_canvas: CreateReactCanvasTool
   present_report: typeof presentReport
   create_chart: typeof createChart
+  create_plan: typeof createPlan
   stock_chart?: ReturnType<typeof createStockChartTool>
   academic_research?: ReturnType<typeof createAcademicResearchTool>
 } & {
@@ -108,6 +110,7 @@ export function getTools(
     create_react_canvas: createReactCanvasTool(),
     present_report: presentReport,
     create_chart: createChart,
+    create_plan: createPlan,
     ...(isStockChartConfigured()
       ? { stock_chart: createStockChartTool() }
       : {}),
@@ -236,6 +239,8 @@ export type PresentReportToolPart = Extract<
   ChatMessagePart,
   { type: "tool-present_report" }
 >
+
+export type PlanToolPart = Extract<ChatMessagePart, { type: "tool-create_plan" }>
 
 export type ChartToolPart = Extract<
   ChatMessagePart,

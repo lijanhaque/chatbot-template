@@ -92,6 +92,13 @@
       "when": 1798473978397,
       "tag": "0012_cute_stick",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798802116328,
+      "tag": "0013_legal_scalphunter",
+      "breakpoints": true
     }
   ]
 }

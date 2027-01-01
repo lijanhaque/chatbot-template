@@ -5,7 +5,6 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Dialog } from "@base-ui/react/dialog"
 import {
-  ArrowLeft,
   Check,
   ChevronRight,
   FolderKanban,
@@ -14,6 +13,7 @@ import {
   Trash,
   X,
 } from "@/components/coolicons"
+import { WorkspaceShell } from "@/components/workspace-shell"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -156,22 +156,26 @@ export function ProjectsPage({
 }) {
   const router = useRouter()
   const [projects, setProjects] = React.useState(initialProjects)
-  const [selectedProjectId, setSelectedProjectId] = React.useState<string | null>(null)
+  const [selectedProjectId, setSelectedProjectId] = React.useState<
+    string | null
+  >(null)
   const [isCreating, setIsCreating] = React.useState(false)
   const [name, setName] = React.useState("")
-  const [memoryMode, setMemoryMode] = React.useState<"sources" | "project">("sources")
+  const [memoryMode, setMemoryMode] = React.useState<"sources" | "project">(
+    "sources"
+  )
   const [error, setError] = React.useState("")
   const [isSaving, setIsSaving] = React.useState(false)
-  const [deleteTargetId, setDeleteTargetId] = React.useState<string | null>(null)
+  const [deleteTargetId, setDeleteTargetId] = React.useState<string | null>(
+    null
+  )
   const [deleteName, setDeleteName] = React.useState("")
   const [deleteError, setDeleteError] = React.useState("")
   const [isDeleting, setIsDeleting] = React.useState(false)
   const selectedProject = projects.find(
     (project) => project.id === selectedProjectId
   )
-  const deleteTarget = projects.find(
-    (project) => project.id === deleteTargetId
-  )
+  const deleteTarget = projects.find((project) => project.id === deleteTargetId)
 
   async function createProject(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -250,33 +254,30 @@ export function ProjectsPage({
   }
 
   return (
-    <main className="mx-auto flex h-full w-full max-w-5xl flex-col px-5 sm:px-8">
-      <header className="flex h-16 shrink-0 items-center justify-between border-b">
-        <Link href="/" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          Back to chat
-        </Link>
-        <button
-          type="button"
-          onClick={() => setIsCreating(true)}
-          className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground hover:opacity-90"
-        >
-          <Plus className="size-4" aria-hidden="true" />
-          New project
-        </button>
-      </header>
-
-      <section className="min-h-0 flex-1 overflow-y-auto py-10 sm:py-14">
-        <div className="mb-8 max-w-2xl">
-          <p className="mb-2 text-xs font-semibold uppercase text-muted-foreground">Workspace</p>
-          <h1 className="text-3xl font-semibold tracking-tight">Projects</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Keep conversations, source files, and connected tools together.
-          </p>
-        </div>
+    <WorkspaceShell activeSection="projects">
+      <section className="mx-auto w-full max-w-5xl px-5 py-8 sm:px-8 sm:py-12">
+        <header className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b pb-6">
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight">Projects</h1>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
+              Keep conversations, source files, and connected tools together.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsCreating(true)}
+            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <Plus className="size-4" aria-hidden="true" />
+            New project
+          </button>
+        </header>
 
         {isCreating && (
-          <form onSubmit={createProject} className="mb-8 max-w-2xl border-y py-5">
+          <form
+            onSubmit={createProject}
+            className="mb-8 max-w-2xl border-y py-5"
+          >
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-base font-semibold">Create a project</h2>
               <button
@@ -310,10 +311,16 @@ export function ProjectsPage({
                 className="mt-1.5 h-10 w-full rounded-md border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="sources">Use project sources only</option>
-                <option value="project">Use sources and chats in this project</option>
+                <option value="project">
+                  Use sources and chats in this project
+                </option>
               </select>
             </label>
-            {error && <p role="alert" className="mb-3 text-sm text-destructive">{error}</p>}
+            {error && (
+              <p role="alert" className="mb-3 text-sm text-destructive">
+                {error}
+              </p>
+            )}
             <button
               type="submit"
               disabled={isSaving || !name.trim()}
@@ -327,22 +334,28 @@ export function ProjectsPage({
 
         {projects.length === 0 ? (
           <div className="max-w-2xl border-y py-12 text-center">
-            <FolderKanban className="mx-auto mb-3 size-8 text-muted-foreground" aria-hidden="true" />
+            <FolderKanban
+              className="mx-auto mb-3 size-8 text-muted-foreground"
+              aria-hidden="true"
+            />
             <h2 className="text-base font-medium">No projects yet</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Create a project to start a focused workspace.</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Create a project to start a focused workspace.
+            </p>
           </div>
         ) : (
           <>
             {selectedProject && (
-              <div className="mb-3 flex max-w-3xl items-center justify-between gap-3 rounded-lg border bg-muted/40 px-3 py-2">
+              <div className="mb-3 flex max-w-3xl flex-col items-stretch gap-3 rounded-lg border bg-muted/40 px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <p className="min-w-0 truncate text-sm" aria-live="polite">
-                  Selected: <span className="font-medium">{selectedProject.name}</span>
+                  Selected:{" "}
+                  <span className="font-medium">{selectedProject.name}</span>
                 </p>
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
                   <button
                     type="button"
                     onClick={() => openDeleteDialog(selectedProject)}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-md bg-destructive px-2.5 text-sm font-medium text-destructive-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="text-destructive-foreground inline-flex h-8 items-center gap-1.5 rounded-md bg-destructive px-2.5 text-sm font-medium hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     <Trash className="size-4" aria-hidden="true" />
                     Delete project
@@ -358,82 +371,80 @@ export function ProjectsPage({
               </div>
             )}
             <ul className="max-w-3xl divide-y border-y">
-            {projects.map((project) => (
-              <ProjectListItem
-                key={project.id}
-                project={project}
-                isSelected={selectedProjectId === project.id}
-                selectionMode={selectedProjectId !== null}
-                onSelect={() =>
-                  setSelectedProjectId((current) =>
-                    current === project.id ? null : project.id
-                  )
-                }
-                onDelete={() => openDeleteDialog(project)}
-              />
-            ))}
+              {projects.map((project) => (
+                <ProjectListItem
+                  key={project.id}
+                  project={project}
+                  isSelected={selectedProjectId === project.id}
+                  selectionMode={selectedProjectId !== null}
+                  onSelect={() =>
+                    setSelectedProjectId((current) =>
+                      current === project.id ? null : project.id
+                    )
+                  }
+                  onDelete={() => openDeleteDialog(project)}
+                />
+              ))}
             </ul>
           </>
         )}
+        <Dialog.Root
+          open={deleteTarget !== undefined}
+          onOpenChange={closeDeleteDialog}
+        >
+          <Dialog.Portal>
+            <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm data-ending-style:opacity-0 data-starting-style:opacity-0" />
+            <Dialog.Popup className="fixed top-1/2 left-1/2 z-50 w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-xl border bg-background p-5 shadow-2xl outline-none">
+              <Dialog.Title className="text-lg font-semibold">
+                Delete project?
+              </Dialog.Title>
+              <Dialog.Description className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                This permanently deletes the project, its conversations, and its
+                source files. Type{" "}
+                <span className="font-medium text-foreground">
+                  {deleteTarget?.name}
+                </span>{" "}
+                to confirm.
+              </Dialog.Description>
+              <label className="mt-5 block text-sm font-medium">
+                Project name
+                <input
+                  autoFocus
+                  value={deleteName}
+                  onChange={(event) => setDeleteName(event.target.value)}
+                  disabled={isDeleting}
+                  autoComplete="off"
+                  className="mt-1.5 h-10 w-full rounded-md border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                />
+              </label>
+              {deleteError && (
+                <p role="alert" className="mt-3 text-sm text-destructive">
+                  {deleteError}
+                </p>
+              )}
+              <div className="mt-5 flex justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={isDeleting}
+                  onClick={() => closeDeleteDialog(false)}
+                  className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={isDeleting || deleteName !== deleteTarget?.name}
+                  onClick={() => void deleteProject()}
+                  className="text-destructive-foreground inline-flex h-9 items-center gap-2 rounded-md bg-destructive px-3 text-sm font-medium hover:opacity-90 disabled:opacity-50"
+                >
+                  <Trash className="size-4" aria-hidden="true" />
+                  {isDeleting ? "Deleting..." : "Delete project"}
+                </button>
+              </div>
+            </Dialog.Popup>
+          </Dialog.Portal>
+        </Dialog.Root>
       </section>
-      <Dialog.Root
-        open={deleteTarget !== undefined}
-        onOpenChange={closeDeleteDialog}
-      >
-        <Dialog.Portal>
-          <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm data-ending-style:opacity-0 data-starting-style:opacity-0" />
-          <Dialog.Popup className="fixed top-1/2 left-1/2 z-50 w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-xl border bg-background p-5 shadow-2xl outline-none">
-            <Dialog.Title className="text-lg font-semibold">
-              Delete project?
-            </Dialog.Title>
-            <Dialog.Description className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              This permanently deletes the project, its conversations, and its
-              source files. Type{" "}
-              <span className="font-medium text-foreground">
-                {deleteTarget?.name}
-              </span>{" "}
-              to confirm.
-            </Dialog.Description>
-            <label className="mt-5 block text-sm font-medium">
-              Project name
-              <input
-                autoFocus
-                value={deleteName}
-                onChange={(event) => setDeleteName(event.target.value)}
-                disabled={isDeleting}
-                autoComplete="off"
-                className="mt-1.5 h-10 w-full rounded-md border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-              />
-            </label>
-            {deleteError && (
-              <p role="alert" className="mt-3 text-sm text-destructive">
-                {deleteError}
-              </p>
-            )}
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                disabled={isDeleting}
-                onClick={() => closeDeleteDialog(false)}
-                className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={
-                  isDeleting || deleteName !== deleteTarget?.name
-                }
-                onClick={() => void deleteProject()}
-                className="inline-flex h-9 items-center gap-2 rounded-md bg-destructive px-3 text-sm font-medium text-destructive-foreground hover:opacity-90 disabled:opacity-50"
-              >
-                <Trash className="size-4" aria-hidden="true" />
-                {isDeleting ? "Deleting..." : "Delete project"}
-              </button>
-            </div>
-          </Dialog.Popup>
-        </Dialog.Portal>
-      </Dialog.Root>
-    </main>
+    </WorkspaceShell>
   )
 }

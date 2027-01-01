@@ -66,13 +66,16 @@ export function Checkout({ plan }: { plan: PaidPlanId }) {
   }
 
   return (
-    <div className="mt-8 border-t pt-6">
+    <div>
       {!stripePromise ? (
-        <p role="alert" className="text-sm text-destructive">
+        <p
+          role="alert"
+          className="rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm text-destructive"
+        >
           Stripe checkout is not configured.
         </p>
       ) : checkout ? (
-        <div className="overflow-hidden border bg-background p-2 sm:p-4">
+        <div className="overflow-hidden rounded-xl border bg-background p-2 sm:p-4">
           <EmbeddedCheckoutProvider
             stripe={stripePromise}
             options={checkoutOptions}
@@ -85,14 +88,17 @@ export function Checkout({ plan }: { plan: PaidPlanId }) {
           type="button"
           disabled={isStarting}
           onClick={() => void startCheckout()}
-          className="inline-flex h-10 items-center justify-center bg-primary px-4 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
         >
           {isStarting ? "Starting checkout…" : "Continue to secure checkout"}
         </button>
       )}
 
       {error && (
-        <p role="alert" className="mt-4 text-sm text-destructive">
+        <p
+          role="alert"
+          className="mt-4 rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm text-destructive"
+        >
           {error}
         </p>
       )}

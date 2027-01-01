@@ -227,6 +227,7 @@ export function ProjectWorkspace({
         agentModeConfigured={agentModeConfigured}
         activeTab={activeTab}
         onTabChange={setActiveTab}
+        onProjectSettingsOpen={() => setIsSettingsOpen(true)}
         sources={sources}
         isUploading={isUploading}
         projectError={error}

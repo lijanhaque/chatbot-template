@@ -11,6 +11,14 @@ import {
 } from "@/components/ui/trace"
 
 export function AskUserPart({ part }: { part: AskUserToolPart }) {
+  if (part.state === "output-error") {
+    return (
+      <p role="alert" className="text-sm text-destructive">
+        Clarification failed: {part.errorText}
+      </p>
+    )
+  }
+
   if (part.state !== "output-available") {
     return null
   }

@@ -8,6 +8,7 @@ import {
   type ExtractDocumentToolPart,
   type GenerateFileToolPart,
   type MemoryToolPart,
+  type PlanToolPart,
   type PresentReportToolPart,
 } from "@/tools"
 import { StatusIcon } from "@/components/status-icon"
@@ -22,6 +23,7 @@ import {
   TraceCollapsible,
   TraceCollapsibleContent,
   TraceCollapsibleTrigger,
+  TraceDescription,
   TraceIcon,
   TraceLine,
   TraceTitle,
@@ -36,6 +38,7 @@ import {
   FileTextIcon,
   BrainCircuitIcon,
   PanelsTopLeftIcon,
+  RouteIcon,
   type Coolicon,
   XIcon,
 } from "@/components/coolicons"
@@ -259,6 +262,8 @@ export function CanvasPart({
   part: CanvasToolPart
   isStreaming: boolean
 }) {
+  const [previewOpen, setPreviewOpen] = React.useState(false)
+
   if (part.state === "output-error") {
     return errorLine(part.errorText ?? "", "Canvas failed", PanelsTopLeftIcon)
   }
@@ -271,26 +276,156 @@ export function CanvasPart({
     )
   }
 
+  const canvas = part.output
+  const baseFilename = slugifyPreviewTitle(canvas.title)
+  const downloadActions = [
+    {
+      label: "HTML (.html)",
+      filename: `${baseFilename}.html`,
+      onDownload: () =>
+        downloadTextFile(`${baseFilename}.html`, canvas.html, "text/html"),
+    },
+    {
+      label: "JSON (.json)",
+      filename: `${baseFilename}.json`,
+      onDownload: () =>
+        downloadTextFile(
+          `${baseFilename}.json`,
+          JSON.stringify(
+            {
+              title: canvas.title,
+              ...(canvas.description ? { description: canvas.description } : {}),
+              html: canvas.html,
+            },
+            null,
+            2
+          ),
+          "application/json"
+        ),
+    },
+  ]
+
   return (
     <>
       <TraceLine className="max-w-full">
         <TraceIcon>
           <StatusIcon icon={PanelsTopLeftIcon} />
         </TraceIcon>
-        <TraceTitle>Canvas: {part.output.title}</TraceTitle>
+        <TraceTitle>Canvas: {canvas.title}</TraceTitle>
       </TraceLine>
-      {part.output.description && (
+      {canvas.description && (
         <p className="text-xs break-words text-muted-foreground">
-          {part.output.description}
+          {canvas.description}
         </p>
       )}
-      {/* Scripts are disabled by the empty sandbox: visual preview only. */}
-      <iframe
-        title={part.output.title}
-        sandbox=""
-        srcDoc={part.output.html}
-        className="h-[20rem] w-full min-w-0 rounded-xl border bg-background sm:h-96 lg:h-[28rem]"
-      />
+      <div className="w-full min-w-0 space-y-2 rounded-2xl border bg-card p-2.5 sm:p-3">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            aria-label="Open full-screen canvas preview"
+            onClick={() => setPreviewOpen(true)}
+          >
+            <ExpandIcon aria-hidden="true" />
+            <span className="hidden sm:inline">Full-screen</span>
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  aria-label="Download canvas"
+                >
+                  <FileDownIcon aria-hidden="true" />
+                  <span className="hidden sm:inline">Download</span>
+                </Button>
+              }
+            />
+            <DropdownMenuContent side="top" className="w-48">
+              {downloadActions.map((action) => (
+                <DropdownMenuItem
+                  key={action.filename}
+                  onClick={action.onDownload}
+                >
+                  <DownloadIcon aria-hidden="true" />
+                  {action.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+        {/* Keep scripts disabled in both inline and full-screen previews. */}
+        <iframe
+          title={canvas.title}
+          sandbox=""
+          srcDoc={canvas.html}
+          className="h-[20rem] w-full min-w-0 rounded-xl border bg-background sm:h-96 lg:h-[28rem]"
+        />
+      </div>
+
+      <Dialog.Root open={previewOpen} onOpenChange={setPreviewOpen}>
+        <Dialog.Portal>
+          <Dialog.Backdrop className="fixed inset-0 z-50 bg-background" />
+          <Dialog.Popup className="fixed inset-0 z-50 flex flex-col bg-background outline-none">
+            <div className="flex shrink-0 items-center gap-2 border-b px-4 py-3 sm:px-6">
+              <Dialog.Title className="min-w-0 flex-1 truncate text-base font-semibold">
+                {canvas.title}
+              </Dialog.Title>
+              <div className="hidden shrink-0 items-center gap-1 sm:flex">
+                {downloadActions.map((action) => (
+                  <Button
+                    key={action.filename}
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={action.onDownload}
+                  >
+                    <DownloadIcon aria-hidden="true" />
+                    {action.label.replace(/\s*\(.*\)$/, "")}
+                  </Button>
+                ))}
+              </div>
+              <Dialog.Close
+                render={
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="outline"
+                    aria-label="Close full-screen canvas preview"
+                  >
+                    <XIcon aria-hidden="true" />
+                  </Button>
+                }
+              />
+            </div>
+            <div className="min-h-0 flex-1 p-4 sm:p-6">
+              <iframe
+                title={canvas.title}
+                sandbox=""
+                srcDoc={canvas.html}
+                className="h-full min-h-0 w-full rounded-xl border bg-background"
+              />
+            </div>
+            <div className="flex shrink-0 flex-wrap items-center gap-2 border-t px-4 py-3 sm:hidden">
+              {downloadActions.map((action) => (
+                <Button
+                  key={action.filename}
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={action.onDownload}
+                >
+                  <DownloadIcon aria-hidden="true" />
+                  {action.label}
+                </Button>
+              ))}
+            </div>
+          </Dialog.Popup>
+        </Dialog.Portal>
+      </Dialog.Root>
     </>
   )
 }
@@ -308,7 +443,7 @@ function escapeHtml(text: string) {
     .replaceAll('"', "&quot;")
 }
 
-function slugifyReportTitle(title: string) {
+function slugifyPreviewTitle(title: string) {
   return (
     title
       .toLowerCase()
@@ -393,6 +528,74 @@ function downloadTextFile(filename: string, content: string, mimeType: string) {
   URL.revokeObjectURL(url)
 }
 
+export function PlanPart({
+  part,
+  isStreaming,
+}: {
+  part: PlanToolPart
+  isStreaming: boolean
+}) {
+  if (part.state === "output-error") {
+    return errorLine(part.errorText ?? "", "Plan creation failed", RouteIcon)
+  }
+
+  if (part.state !== "output-available") {
+    return runningLine(isStreaming, "Building plan", RouteIcon)
+  }
+
+  const plan = part.output
+
+  return (
+    <TraceCollapsible>
+      <TraceCollapsibleTrigger>
+        <TraceLine>
+          <TraceIcon>
+            <StatusIcon icon={RouteIcon} />
+          </TraceIcon>
+          <TraceTitle>{plan.title}</TraceTitle>
+          <TraceDescription>
+            {plan.steps.length} {plan.steps.length === 1 ? "step" : "steps"}
+          </TraceDescription>
+        </TraceLine>
+      </TraceCollapsibleTrigger>
+      <TraceCollapsibleContent className="space-y-3">
+        <p className="text-sm">{plan.objective}</p>
+        <ol className="list-decimal space-y-2 pl-5 text-sm">
+          {plan.steps.map((step) => (
+            <li key={step.id}>
+              <p>{step.action}</p>
+              <p className="text-xs text-muted-foreground">
+                Verify: {step.verification}
+                {step.dependsOn.length > 0
+                  ? ` | Depends on: ${step.dependsOn.join(", ")}`
+                  : ""}
+              </p>
+            </li>
+          ))}
+        </ol>
+        <div className="space-y-1">
+          <p className="text-xs font-medium">Success criteria</p>
+          <ul className="list-disc space-y-1 pl-5 text-xs">
+            {plan.successCriteria.map((criterion) => (
+              <li key={criterion}>{criterion}</li>
+            ))}
+          </ul>
+        </div>
+        {plan.risks.length > 0 && (
+          <div className="space-y-1">
+            <p className="text-xs font-medium">Risks and assumptions</p>
+            <ul className="list-disc space-y-1 pl-5 text-xs">
+              {plan.risks.map((risk) => (
+                <li key={risk}>{risk}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </TraceCollapsibleContent>
+    </TraceCollapsible>
+  )
+}
+
 export function PresentReportPart({
   part,
   isStreaming,
@@ -411,7 +614,7 @@ export function PresentReportPart({
   }
 
   const report = part.output
-  const baseFilename = slugifyReportTitle(report.title)
+  const baseFilename = slugifyPreviewTitle(report.title)
 
   const downloadActions = [
     {
@@ -488,6 +691,20 @@ export function PresentReportPart({
       )}
     </>
   )
+  const reportPreview = (
+    <div className="space-y-2">
+      <p className="line-clamp-3 text-sm text-muted-foreground">
+        {report.summary}
+      </p>
+      <p className="text-xs text-muted-foreground">
+        {report.sections.length}{" "}
+        {report.sections.length === 1 ? "section" : "sections"}
+        {report.sources.length > 0
+          ? `, ${report.sources.length} ${report.sources.length === 1 ? "source" : "sources"}`
+          : ""}
+      </p>
+    </div>
+  )
 
   return (
     <>
@@ -500,7 +717,7 @@ export function PresentReportPart({
             Confidence: {report.confidence}
           </span>
         </div>
-        {reportBody}
+        {reportPreview}
         <div className="flex flex-wrap items-center gap-2 border-t pt-3">
           <Button
             type="button"
@@ -572,25 +789,22 @@ export function PresentReportPart({
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto">
               <article className="mx-auto w-full max-w-3xl space-y-5 px-6 py-8">
-                <h2 className="text-2xl font-semibold tracking-tight">
-                  {report.title}
-                </h2>
                 {reportBody}
-                <div className="flex flex-wrap items-center gap-2 border-t pt-4 sm:hidden">
-                  {downloadActions.map((action) => (
-                    <Button
-                      key={action.label}
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={action.onDownload}
-                    >
-                      <DownloadIcon aria-hidden="true" />
-                      {action.label}
-                    </Button>
-                  ))}
-                </div>
               </article>
+            </div>
+            <div className="flex shrink-0 flex-wrap items-center gap-2 border-t px-4 py-3 sm:hidden">
+              {downloadActions.map((action) => (
+                <Button
+                  key={action.label}
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={action.onDownload}
+                >
+                  <DownloadIcon aria-hidden="true" />
+                  {action.label}
+                </Button>
+              ))}
             </div>
           </Dialog.Popup>
         </Dialog.Portal>
