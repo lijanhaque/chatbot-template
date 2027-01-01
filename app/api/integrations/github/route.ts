@@ -3,8 +3,8 @@ import { z } from "zod"
 
 import { db } from "@/db"
 import { githubInstallations } from "@/db/schema"
-import { getGitHubAppConfig, getPublicAppBaseUrl } from "@/lib/github-app"
-import { getSession } from "@/lib/session"
+import { getGitHubAppConfig, getPublicAppBaseUrl } from "@/lib/integrations/github-app"
+import { getSession } from "@/lib/auth/session"
 
 const disconnectSchema = z.object({
   installationId: z.string().regex(/^\d{1,20}$/),

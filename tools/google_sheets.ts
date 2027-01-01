@@ -1,7 +1,7 @@
 import { tool } from "ai"
 import { z } from "zod"
 
-import { requestGoogleApi } from "@/lib/google-oauth"
+import { requestGoogleApi } from "@/lib/integrations/google-oauth"
 
 const spreadsheetId = z
   .string()

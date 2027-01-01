@@ -12,8 +12,8 @@ import {
   getGoogleProfile,
   googleStateCookieName,
   verifyGoogleConnectState,
-} from "@/lib/google-oauth"
-import { getSession } from "@/lib/session"
+} from "@/lib/integrations/google-oauth"
+import { getSession } from "@/lib/auth/session"
 
 export const runtime = "nodejs"
 

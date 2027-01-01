@@ -1,7 +1,7 @@
 import { put } from "@vercel/blob"
-import { handleUpload, type HandleUploadBody } from "@vercel/blob/client"
 
-import { getSession } from "@/lib/session"
+import { getSession } from "@/lib/auth/session"
+import { fileProxyPath } from "@/lib/integrations/blob"
 
 const allowedContentTypes = [
   "image/jpeg",
@@ -70,10 +70,8 @@ export async function POST(request: Request) {
   const contentType = request.headers.get("content-type") ?? ""
 
   // Server-side upload: the browser POSTs the file to this route (same
-  // origin, so no CORS issues) and we store it with `put()` and return the
-  // public blob URL in the JSON response. This is the path the prompt
-  // input uses, because the direct browser-to-blob PUT used by client
-  // token uploads is blocked by CORS in some environments (e.g. localhost).
+  // origin, so no CORS issues) and we store it with `put()`. The direct
+  // browser-to-blob token flow is disabled because it creates public blobs.
   if (contentType.includes("multipart/form-data")) {
     let file: FormDataEntryValue | null
     try {
@@ -109,14 +107,15 @@ export async function POST(request: Request) {
         `${session.user.id}/${crypto.randomUUID()}-${sanitizeFilename(file.name)}`,
         file,
         {
-          access: "public",
+          access: "private",
           contentType: resolvedContentType,
           addRandomSuffix: true,
         }
       )
+      const url = fileProxyPath(blob.pathname)
       return Response.json({
-        url: blob.url,
-        downloadUrl: blob.downloadUrl,
+        url,
+        downloadUrl: url,
         pathname: blob.pathname,
         contentType: blob.contentType,
         filename: file.name,
@@ -130,36 +129,8 @@ export async function POST(request: Request) {
     }
   }
 
-  // Client-token flow (kept for direct browser uploads of large files):
-  // returns a short-lived token the browser uses to PUT straight to Blob.
-  let body: HandleUploadBody
-  try {
-    body = (await request.json()) as HandleUploadBody
-  } catch {
-    return Response.json({ error: "Invalid upload request." }, { status: 400 })
-  }
-
-  const result = await handleUpload({
-    body,
-    request,
-    onBeforeGenerateToken: async (pathname, clientPayload) => {
-      const userPrefix = `${session.user.id}/`
-      if (
-        clientPayload !== session.user.id ||
-        !pathname.startsWith(userPrefix) ||
-        pathname.length <= userPrefix.length
-      ) {
-        throw new Error("Invalid upload destination.")
-      }
-
-      return {
-        allowedContentTypes,
-        maximumSizeInBytes: MAX_FILE_SIZE_BYTES,
-        addRandomSuffix: true,
-        tokenPayload: session.user.id,
-      }
-    },
-  })
-
-  return Response.json(result)
+  return Response.json(
+    { error: "Only multipart uploads are supported." },
+    { status: 415 }
+  )
 }

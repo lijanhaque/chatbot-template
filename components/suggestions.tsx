@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button"
 
-import type { PromptSuggestion } from "@/lib/prompt-suggestions"
+import type { PromptSuggestion } from "@/lib/prompts/prompt-suggestions"
 
 export function Suggestions({
   onSelect,

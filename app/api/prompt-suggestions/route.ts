@@ -5,18 +5,18 @@ import {
   reserveTokenBudget,
   settleTokenBudget,
   getAccountPlan,
-} from "@/lib/account"
-import { getRecentUserPrompts } from "@/lib/chat-store"
+} from "@/lib/billing/account"
+import { getRecentUserPrompts } from "@/lib/chat/chat-store"
 import {
   generatePersonalizedPromptSuggestions,
   type PromptSuggestionContext,
-} from "@/lib/prompt-suggestion-generator"
-import { getProject, listProjectSources } from "@/lib/projects"
-import { getProjectSourcePromptSuggestions } from "@/lib/prompt-suggestions"
-import { getSession } from "@/lib/session"
-import { PLAN_CONFIG } from "@/lib/plans"
-import { checkUserRateLimit, rateLimitResponse } from "@/lib/rate-limit"
-import { readJsonBody } from "@/lib/read-json-body"
+} from "@/lib/prompts/prompt-suggestion-generator"
+import { getProject, listProjectSources } from "@/lib/projects/projects"
+import { getProjectSourcePromptSuggestions } from "@/lib/prompts/prompt-suggestions"
+import { getSession } from "@/lib/auth/session"
+import { PLAN_CONFIG } from "@/lib/billing/plans"
+import { checkUserRateLimit, rateLimitResponse } from "@/lib/security/rate-limit"
+import { readJsonBody } from "@/lib/http/read-json-body"
 import { pluginIds } from "@/tools"
 
 const requestSchema = z.object({
@@ -24,6 +24,8 @@ const requestSchema = z.object({
   agentMode: z.boolean().default(false),
   pluginIds: z.array(z.enum(pluginIds)).max(pluginIds.length).default([]),
   parallelSearchEnabled: z.boolean().default(false),
+  academicResearchEnabled: z.boolean().default(false),
+  stockChartEnabled: z.boolean().default(false),
   webSearchEnabled: z.boolean().default(false),
   codeExecutionEnabled: z.boolean().default(false),
   canvasEnabled: z.boolean().default(false),
@@ -93,6 +95,8 @@ export async function POST(request: Request) {
   const {
     agentMode,
     parallelSearchEnabled,
+    academicResearchEnabled,
+    stockChartEnabled,
     webSearchEnabled,
     codeExecutionEnabled,
     canvasEnabled,
@@ -100,6 +104,8 @@ export async function POST(request: Request) {
   const enabledTools = [
     ...selectedPluginIds,
     ...(parallelSearchEnabled ? ["Parallel web search"] : []),
+    ...(academicResearchEnabled ? ["Academic research"] : []),
+    ...(stockChartEnabled ? ["Stock charts"] : []),
     ...(webSearchEnabled ? ["Web search"] : []),
     ...(codeExecutionEnabled ? ["Python code execution"] : []),
     ...(canvasEnabled ? ["Canvas creation"] : []),
@@ -111,6 +117,7 @@ export async function POST(request: Request) {
     availableOutputs: [
       "structured report cards",
       "numeric bar and line charts",
+      ...(stockChartEnabled ? ["historical stock price charts"] : []),
       "static diagrams and document previews",
     ],
     recentPrompts,

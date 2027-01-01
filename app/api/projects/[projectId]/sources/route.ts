@@ -1,9 +1,9 @@
 import { del } from "@vercel/blob"
 import { OfficeErrorType, type OfficeError } from "officeparser"
-import { putUserFile } from "@/lib/blob"
-import { getProject, listProjectSources, saveProjectSource } from "@/lib/projects"
-import { extractProjectSourceText } from "@/lib/project-source-extraction"
-import { getSession } from "@/lib/session"
+import { putUserFile } from "@/lib/integrations/blob"
+import { getProject, listProjectSources, saveProjectSource } from "@/lib/projects/projects"
+import { extractProjectSourceText } from "@/lib/projects/project-source-extraction"
+import { getSession } from "@/lib/auth/session"
 import { z } from "zod"
 
 const MAX_SOURCE_SIZE_BYTES = 25 * 1024 * 1024

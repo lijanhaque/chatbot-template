@@ -3,7 +3,7 @@
 import * as React from "react"
 
 import { GlobeIcon } from "@/components/coolicons"
-import { safeHttpUrl } from "@/lib/utils"
+import { safeHttpUrl } from "@/lib/shared/utils"
 
 export function SourceFavicon({ url }: { url: string }) {
   const [status, setStatus] = React.useState<"loading" | "loaded" | "error">(

@@ -9,7 +9,7 @@ import { loadStripe } from "@stripe/stripe-js"
 import { useRouter } from "next/navigation"
 
 import { startCheckoutSession } from "@/app/actions/stripe"
-import type { PaidPlanId } from "@/lib/plans"
+import type { PaidPlanId } from "@/lib/billing/plans"
 
 const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
 const stripePromise = publishableKey ? loadStripe(publishableKey) : null

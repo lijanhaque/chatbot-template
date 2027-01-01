@@ -13,13 +13,13 @@ import { getSupermemoryTools, isSupermemoryConfigured } from "./supermemory"
 import {
   RESEARCH_GEMINI_HELIUM_MODEL_ID,
   RESEARCH_OPENROUTER_MODEL_ID,
-} from "@/lib/models"
+} from "@/lib/ai/models"
 import {
   isCodeExecutionConfigured,
   getCodeExecutionTool,
-} from "@/lib/code-execution"
-import { isParallelConfigured, getParallelTools } from "@/lib/parallel"
-import { vertex } from "@/lib/vertex"
+} from "@/lib/ai/code-execution"
+import { isParallelConfigured, getParallelTools } from "@/lib/ai/parallel"
+import { vertex } from "@/lib/ai/vertex"
 
 const MAX_RESEARCH_TASKS_PER_WORKER = 3
 const RESEARCH_WORKERS = ["gemini-helium", "openrouter"] as const

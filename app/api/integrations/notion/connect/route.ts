@@ -6,8 +6,8 @@ import {
   notionStateCookieName,
   notionStateMaxAgeSeconds,
   startNotionAuthorization,
-} from "@/lib/notion-mcp"
-import { getSession } from "@/lib/session"
+} from "@/lib/integrations/mcp/notion-mcp"
+import { getSession } from "@/lib/auth/session"
 
 export const runtime = "nodejs"
 

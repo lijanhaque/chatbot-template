@@ -3,7 +3,7 @@
 import * as React from "react"
 import { Select as SelectPrimitive } from "@base-ui/react/select"
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/shared/utils"
 import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "@/components/coolicons"
 
 const Select = SelectPrimitive.Root

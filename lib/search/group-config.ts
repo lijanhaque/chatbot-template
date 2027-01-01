@@ -19,6 +19,7 @@ export const groupTools: GroupTools = {
     'web_search',
     'parallel_search',
     'parallel_extract',
+    'academic_research',
   ] as const,
   research: [
     'research',
@@ -53,6 +54,8 @@ export const groupTools: GroupTools = {
     'research',
     'parallel_search',
     'parallel_extract',
+    'academic_research',
+    'stock_chart',
     'extract_document',
     'executeCode',
     'searchMemories',
@@ -62,6 +65,7 @@ export const groupTools: GroupTools = {
   chat: [
     'ask_user',
     'github_repo',
+    'stock_chart',
   ] as const,
 } as const;
 
@@ -250,6 +254,10 @@ YOU ARE NOT AN AGENT, YOU ARE A SEARCH ENGINE. DO THE ONE THING YOU ARE GOOD AT 
 - ❌ **PLAIN TABLES**: Never use plain text for tabular data - use markdown tables
 
 ### Web Search Tools
+
+- For questions about academic literature, use \`academic_research\` when it is available; it searches scholarly sources with Parallel AI advanced search.
+- For a requested stock or market price chart, use \`stock_chart\` when available. It returns historical closing prices and separate finance news/context.
+- If a specialized search tool is enabled, use that tool for its matching request instead of calling an unavailable generic web search tool.
 
 #### Multi Query Web Search
 - **Query Range**: 3-5 queries minimum (3 required, 5 maximum)

@@ -13,10 +13,12 @@ import {
   LayoutDashboardIcon,
   PlusIcon,
   SearchIcon,
+  FileSearchIcon,
+  Table2Icon,
   TerminalSquareIcon,
   type Coolicon,
 } from "@/components/coolicons"
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/shared/utils"
 
 type ToolItem = {
   label: string
@@ -86,6 +88,12 @@ type ToolDrawerProps = {
   parallelSearchEnabled: boolean
   parallelSearchConfigured: boolean
   onParallelSearchEnabledChange: (enabled: boolean) => void
+  academicResearchEnabled: boolean
+  academicResearchConfigured: boolean
+  onAcademicResearchEnabledChange: (enabled: boolean) => void
+  stockChartEnabled: boolean
+  stockChartConfigured: boolean
+  onStockChartEnabledChange: (enabled: boolean) => void
   webSearchEnabled: boolean
   webSearchConfigured: boolean
   onWebSearchEnabledChange: (enabled: boolean) => void
@@ -127,6 +135,12 @@ export function ToolDrawer({
   parallelSearchEnabled,
   parallelSearchConfigured,
   onParallelSearchEnabledChange,
+  academicResearchEnabled,
+  academicResearchConfigured,
+  onAcademicResearchEnabledChange,
+  stockChartEnabled,
+  stockChartConfigured,
+  onStockChartEnabledChange,
   webSearchEnabled,
   webSearchConfigured,
   onWebSearchEnabledChange,
@@ -144,6 +158,8 @@ export function ToolDrawer({
 }: ToolDrawerProps) {
   const enabledCount = [
     parallelSearchEnabled,
+    academicResearchEnabled,
+    stockChartEnabled,
     webSearchEnabled,
     codeExecutionEnabled,
     canvasEnabled,
@@ -207,6 +223,24 @@ export function ToolDrawer({
                 configured={parallelSearchConfigured}
                 status="Setup"
                 onToggle={onParallelSearchEnabledChange}
+              />
+              <ToolItemRow
+                label="Academic research"
+                description="Search scholarly sources with Parallel AI"
+                icon={FileSearchIcon}
+                enabled={academicResearchEnabled}
+                configured={academicResearchConfigured}
+                status="Setup"
+                onToggle={onAcademicResearchEnabledChange}
+              />
+              <ToolItemRow
+                label="Stock charts"
+                description="Chart historical prices and search finance news"
+                icon={Table2Icon}
+                enabled={stockChartEnabled}
+                configured={stockChartConfigured}
+                status="Setup"
+                onToggle={onStockChartEnabledChange}
               />
               <ToolItemRow
                 label="Firecrawl search"

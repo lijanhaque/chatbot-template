@@ -6,10 +6,10 @@ import Link from "next/link"
 import { Puzzle, X } from "@/components/coolicons"
 
 import { Chat } from "@/components/chat"
-import type { ConversationSummary } from "@/lib/chat-store"
-import type { ProjectRecord } from "@/lib/projects"
-import type { PromptSuggestion } from "@/lib/prompt-suggestions"
-import type { GatewayModel } from "@/lib/models"
+import type { ConversationSummary } from "@/lib/chat/chat-store"
+import type { ProjectRecord } from "@/lib/projects/projects"
+import type { PromptSuggestion } from "@/lib/prompts/prompt-suggestions"
+import type { GatewayModel } from "@/lib/ai/models"
 import type { PluginId } from "@/tools"
 
 type ProjectSource = {
@@ -58,6 +58,7 @@ export function ProjectWorkspace({
   user,
   initialSuggestions,
   parallelSearchConfigured,
+  stockChartConfigured,
   codeExecutionConfigured,
   agentModeConfigured,
 }: {
@@ -69,6 +70,7 @@ export function ProjectWorkspace({
   user: ProjectUser
   initialSuggestions: PromptSuggestion[]
   parallelSearchConfigured: boolean
+  stockChartConfigured: boolean
   codeExecutionConfigured: boolean
   agentModeConfigured: boolean
 }) {
@@ -216,11 +218,11 @@ export function ProjectWorkspace({
         projectId={project.id}
         projectName={project.name}
         projectPluginIds={pluginIds}
-        onProjectSettingsOpen={() => setIsSettingsOpen(true)}
         initialSuggestions={initialSuggestions}
         initialConversations={initialConversations}
         initialUsage={initialUsage}
         parallelSearchConfigured={parallelSearchConfigured}
+        stockChartConfigured={stockChartConfigured}
         codeExecutionConfigured={codeExecutionConfigured}
         agentModeConfigured={agentModeConfigured}
         activeTab={activeTab}
@@ -232,7 +234,6 @@ export function ProjectWorkspace({
         removingSourceId={removingSourceId}
         removeSource={removeSource}
         chooseSourceFile={chooseSourceFile}
-        setIsSettingsOpen={setIsSettingsOpen}
       />
       <Dialog.Root open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
         <Dialog.Portal>

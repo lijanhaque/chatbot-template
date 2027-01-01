@@ -3,7 +3,7 @@ import { Manrope, Geist_Mono } from "next/font/google"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/shared/utils"
 
 const fontSans = Manrope({ subsets: ["latin"], variable: "--font-sans" })
 

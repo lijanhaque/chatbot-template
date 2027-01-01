@@ -56,7 +56,7 @@ const WebSearchOutputSchema = z.object({
   ),
 })
 
-export function getWebSearch(p0?: string) {
+export function getWebSearch() {
   const parallelKey = getParallelApiKey()
 
   if (!parallelKey) return undefined

@@ -7,15 +7,15 @@ import {
   getAccountPlan,
   getStripeCustomerId,
   hasManageableStripeSubscription,
-} from "@/lib/account"
-import { checkUserRateLimit } from "@/lib/rate-limit"
-import { PLAN_CONFIG } from "@/lib/plans"
+} from "@/lib/billing/account"
+import { checkUserRateLimit } from "@/lib/security/rate-limit"
+import { PLAN_CONFIG } from "@/lib/billing/plans"
 import {
   getAppUrl,
   getStripeClient,
   isStripeCheckoutConfigured,
-} from "@/lib/stripe"
-import { getSession } from "@/lib/session"
+} from "@/lib/billing/stripe"
+import { getSession } from "@/lib/auth/session"
 
 type ActionError = { success: false; error: string }
 type CheckoutActionResult =

@@ -4,8 +4,8 @@ import {
   getGoogleMcpConnectionStatus,
   getGoogleMcpOAuthConfig,
   revokeGoogleMcpConnection,
-} from "@/lib/google-mcp"
-import { getSession } from "@/lib/session"
+} from "@/lib/integrations/mcp/google-mcp"
+import { getSession } from "@/lib/auth/session"
 
 export async function GET(request: Request) {
   const session = await getSession(request.headers)

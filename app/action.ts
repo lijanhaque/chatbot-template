@@ -11,16 +11,16 @@ import {
   listConversationPage,
   loadConversation,
   type ConversationCursor,
-} from "@/lib/chat-store"
+} from "@/lib/chat/chat-store"
 import {
   getAccountPlan,
   releaseTokenBudget,
   reserveTokenBudget,
   settleTokenBudget,
-} from "@/lib/account"
-import { checkUserRateLimit } from "@/lib/rate-limit"
-import { getSession } from "@/lib/session"
-import { vertex } from "@/lib/vertex"
+} from "@/lib/billing/account"
+import { checkUserRateLimit } from "@/lib/security/rate-limit"
+import { getSession } from "@/lib/auth/session"
+import { vertex } from "@/lib/ai/vertex"
 import type { ChatUIMessage } from "@/tools"
 
 const conversationIdSchema = z.string().uuid()

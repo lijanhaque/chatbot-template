@@ -44,15 +44,15 @@ import {
   type ImageGenerationOptions,
   resolveChatModelId,
   type GatewayModel,
-} from "@/lib/models"
-import { AGENT_SKILLS, type AgentSkillId } from "@/lib/agent-skills"
+} from "@/lib/ai/models"
+import { AGENT_SKILLS, type AgentSkillId } from "@/lib/ai/agent-skills"
 import {
   getProjectSourcePromptSuggestions,
   type PromptSuggestion,
-} from "@/lib/prompt-suggestions"
+} from "@/lib/prompts/prompt-suggestions"
 import { type ChatUIMessage, type PluginId } from "@/tools"
-import { cn } from "@/lib/utils"
-import { authClient } from "@/lib/auth-client"
+import { cn } from "@/lib/shared/utils"
+import { authClient } from "@/lib/auth/auth-client"
 import { ChatMessage } from "@/components/chat-message"
 import { PromptForm } from "@/components/prompt-form"
 import { QuestionCard } from "@/components/question-card"
@@ -77,7 +77,7 @@ import {
 } from "@/components/ui/message-scroller"
 import { Trace, TraceIcon, TraceLine, TraceTitle } from "@/components/ui/trace"
 import type { FileUIPart } from "ai"
-import type { ConversationSummary } from "@/lib/chat-store"
+import type { ConversationSummary } from "@/lib/chat/chat-store"
 
 const formatNumber = new Intl.NumberFormat("en-US").format
 const subscribeToHydration = () => () => {}
@@ -436,10 +436,10 @@ export function Chat({
   slackConnectionResult,
   figmaConnectionResult,
   parallelSearchConfigured = false,
+  stockChartConfigured = false,
   webSearchConfigured = false,
   codeExecutionConfigured = false,
   agentModeConfigured = false,
-  onProjectSettingsOpen,
   activeTab,
   onTabChange,
   sources,
@@ -449,7 +449,6 @@ export function Chat({
   removingSourceId,
   removeSource,
   chooseSourceFile,
-  setIsSettingsOpen,
 }: {
   models: GatewayModel[]
   user: ChatUser | null
@@ -466,10 +465,10 @@ export function Chat({
   slackConnectionResult?: string | null
   figmaConnectionResult?: string | null
   parallelSearchConfigured?: boolean
+  stockChartConfigured?: boolean
   webSearchConfigured?: boolean
   codeExecutionConfigured?: boolean
   agentModeConfigured?: boolean
-  onProjectSettingsOpen?: () => void
   activeTab?: ProjectTab
   onTabChange?: (tab: ProjectTab) => void
   sources?: ProjectSource[]
@@ -479,7 +478,6 @@ export function Chat({
   removingSourceId?: string | null
   removeSource?: (sourceId: string) => void
   chooseSourceFile?: () => void
-  setIsSettingsOpen?: (open: boolean) => void
 }) {
   const router = useRouter()
   const hasPaidFeatures =
@@ -536,6 +534,9 @@ export function Chat({
   const activePluginIds = hasPaidFeatures ? storedPluginIds : EMPTY_PLUGIN_IDS
   const [parallelSearchEnabled, setParallelSearchEnabled] =
     React.useState(false)
+  const [academicResearchEnabled, setAcademicResearchEnabled] =
+    React.useState(false)
+  const [stockChartEnabled, setStockChartEnabled] = React.useState(false)
   const [webSearchEnabled, setWebSearchEnabled] = React.useState(false)
   const [codeExecutionEnabled, setCodeExecutionEnabled] = React.useState(false)
   const [agentModePreference, setAgentModeEnabled] = React.useState(false)
@@ -590,6 +591,8 @@ export function Chat({
     agentModeEnabled,
     pluginIds: [...activePluginIds].sort(),
     parallelSearchEnabled,
+    academicResearchEnabled,
+    stockChartEnabled,
     webSearchEnabled,
     codeExecutionEnabled,
     canvasEnabled,
@@ -642,6 +645,8 @@ export function Chat({
             agentMode: agentModeEnabled,
             pluginIds: activePluginIds,
             parallelSearchEnabled,
+            academicResearchEnabled,
+            stockChartEnabled,
             webSearchEnabled,
             codeExecutionEnabled,
             canvasEnabled,
@@ -683,6 +688,8 @@ export function Chat({
     codeExecutionEnabled,
     messages.length,
     parallelSearchEnabled,
+    academicResearchEnabled,
+    stockChartEnabled,
     projectId,
     suggestionRequestKey,
     signedInUserId,
@@ -703,6 +710,8 @@ export function Chat({
           ...(projectId ? { projectId } : {}),
           pluginIds: activePluginIds,
           parallelSearchEnabled,
+          academicResearchEnabled,
+          stockChartEnabled,
           webSearchEnabled,
           codeExecutionEnabled,
           canvasEnabled,
@@ -738,6 +747,8 @@ export function Chat({
     askUserFirst = false,
     pluginIds = activePluginIds,
     useParallelSearch = parallelSearchEnabled,
+    useAcademicResearch = academicResearchEnabled,
+    useStockChart = stockChartEnabled,
     useWebSearch = webSearchEnabled,
     useCodeExecution = codeExecutionEnabled,
     useAgentMode = agentModeEnabled,
@@ -781,6 +792,8 @@ export function Chat({
           ...(projectId ? { projectId } : {}),
           pluginIds,
           parallelSearchEnabled: useParallelSearch,
+          academicResearchEnabled: useAcademicResearch,
+          stockChartEnabled: useStockChart,
           webSearchEnabled: useWebSearch,
           codeExecutionEnabled: useCodeExecution,
           canvasEnabled: useCanvas,
@@ -811,6 +824,8 @@ export function Chat({
           ...(projectId ? { projectId } : {}),
           pluginIds: activePluginIds,
           parallelSearchEnabled,
+          academicResearchEnabled,
+          stockChartEnabled,
           webSearchEnabled,
           codeExecutionEnabled,
           canvasEnabled,
@@ -1392,7 +1407,7 @@ export function Chat({
             <ThemeSelect />
           </div>
           <div
-            className={cn("grid gap-1", user ? "grid-cols-3" : "grid-cols-2")}
+            className={cn("grid gap-1", user ? "grid-cols-4" : "grid-cols-3")}
           >
             <Link
               href="/settings"
@@ -1411,6 +1426,14 @@ export function Chat({
             >
               <CircleHelp className="size-3.5" aria-hidden="true" />
               Help
+            </Link>
+            <Link
+              href="/about"
+              onClick={() => setSidebarOpen(false)}
+              aria-label="About Vertix"
+              className="flex h-8 items-center justify-center rounded-lg text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+            >
+              About
             </Link>
             {user && (
               <button
@@ -1619,6 +1642,8 @@ export function Chat({
                                     false,
                                     activePluginIds,
                                     parallelSearchEnabled,
+                                    academicResearchEnabled,
+                                    stockChartEnabled,
                                     webSearchEnabled,
                                     codeExecutionEnabled,
                                     agentModeEnabled,
@@ -1643,6 +1668,8 @@ export function Chat({
                                       ...(projectId ? { projectId } : {}),
                                       pluginIds: activePluginIds,
                                       parallelSearchEnabled,
+                                      academicResearchEnabled,
+                                      stockChartEnabled,
                                       codeExecutionEnabled,
                                       canvasEnabled,
                                     },
@@ -1694,6 +1721,8 @@ export function Chat({
                               ...(projectId ? { projectId } : {}),
                               pluginIds: activePluginIds,
                               parallelSearchEnabled,
+                              academicResearchEnabled,
+                              stockChartEnabled,
                               codeExecutionEnabled,
                               canvasEnabled,
                             },
@@ -1733,6 +1762,12 @@ export function Chat({
               figmaConnectionResult={figmaConnectionResult}
               parallelSearchEnabled={parallelSearchEnabled}
               parallelSearchConfigured={parallelSearchConfigured}
+              academicResearchEnabled={academicResearchEnabled}
+              academicResearchConfigured={parallelSearchConfigured}
+              onAcademicResearchEnabledChange={setAcademicResearchEnabled}
+              stockChartEnabled={stockChartEnabled}
+              stockChartConfigured={stockChartConfigured}
+              onStockChartEnabledChange={setStockChartEnabled}
               webSearchEnabled={webSearchEnabled}
               webSearchConfigured={webSearchConfigured}
               codeExecutionEnabled={codeExecutionEnabled}
@@ -1764,6 +1799,8 @@ export function Chat({
                   false,
                   pluginIds,
                   useParallelSearch,
+                  academicResearchEnabled,
+                  stockChartEnabled,
                   useWebSearch,
                   useCodeExecution,
                   useAgentMode,

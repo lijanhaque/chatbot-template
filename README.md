@@ -17,6 +17,7 @@ A minimal chatbot template built with Next.js, the [AI SDK](https://ai-sdk.dev),
 - Agent mode with bounded multi-step research, parallel research workers, source verification, and current official AI SDK documentation lookup when relevant
 - Personalized chat suggestions generated with Gemini from recent prompts and enabled tools; projects use deterministic prompts based on source availability
 - Structured analysis reports, accessible bar/line chart cards, and sandboxed diagram/document previews in standard and project chats
+- Stock price charts with Tavily finance news and market context; academic literature search with Parallel AI advanced search
 - Optional Parallel web search and sandboxed Python code execution
 - GitHub App repository browsing with expandable file previews, issue search, and pull request summaries
 - Notion, Slack, and Figma MCP integrations with per-user OAuth, dynamic tool discovery, and approval for actions not marked read-only
@@ -97,6 +98,7 @@ pnpm start
 | `OPENROUTER_API_KEY`                 | OpenRouter models and Agent mode      | API key used by the OpenRouter model choices and free-model research worker.                                      |
 | `GOOGLE_GENERATIVE_AI_API_KEY`       | Agent mode and image generation      | Google AI Studio API key for the Gemini orchestrator, research worker, and Gemini image-generation tool.           |
 | `PARALLEL_API_KEY`                   | Parallel web search                   | Optional server-only key; enables the Parallel search toggle in the chat composer.                                |
+| `TAVILY_API_KEY`                     | Stock chart finance research          | Optional server-only Tavily key; enables stock-chart market news and finance context search. Historical prices are retrieved from Yahoo Finance. |
 | `VERCEL_OIDC_TOKEN`                  | Python code execution                 | Server-only Vercel OIDC token used to create isolated Vercel Sandboxes.                                           |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Stripe checkout                       | Public Stripe publishable key used by Embedded Checkout.                                                          |
 | `STRIPE_SECRET_KEY`                  | Stripe billing                        | Server-only Stripe secret key.                                                                                    |
@@ -197,7 +199,7 @@ pnpm db:migrate
 Do not run migrations against production until the generated SQL has been
 reviewed and a backup/rollout plan is in place.
 
-The model list lives in [lib/models.ts](lib/models.ts) — the first entry is the default model.
+The model list lives in [lib/ai/models.ts](lib/ai/models.ts) — the first entry is the default model.
 
 Agent mode requires `GOOGLE_GENERATIVE_AI_API_KEY` and `OPENROUTER_API_KEY`.
 The Gemini 3.5 Flash main agent can delegate independent research tasks in
@@ -345,13 +347,13 @@ The `/api/chat` route requires a signed-in user and applies per-user token and c
 - **Cap spend.** Set an [AI Gateway spend limit](https://vercel.com/docs/ai-gateway/observability-and-spend/budgets) as a backstop.
 - **Add auth** if the chatbot isn't meant to be public.
 
-The route already validates the request body, restricts models to [lib/models.ts](lib/models.ts), caps output tokens and step count, and aborts generation on client disconnect — but those bound a single request, not overall volume.
+The route already validates the request body, restricts models to [lib/ai/models.ts](lib/ai/models.ts), caps output tokens and step count, and aborts generation on client disconnect — but those bound a single request, not overall volume.
 
 ## How it works
 
 - [app/api/chat/route.ts](app/api/chat/route.ts) streams responses with `streamText`
 - [components/chat.tsx](components/chat.tsx) renders the conversation with `useChat` and shadcn chat primitives.
-- [tools/](tools) defines the tools — one file per tool (the filename is the model-facing tool name), composed in [tools/index.ts](tools/index.ts): public GitHub repository stats, the interactive `ask_user` questionnaire, selectable GitHub App and Google Docs/Sheets plugins, dynamically discovered Notion, Slack, Figma, Gmail, and Drive MCP tools, Parallel web search, and opt-in sandboxed Python execution.
+- [tools/](tools) defines the tools — one file per tool (the filename is the model-facing tool name), composed in [tools/index.ts](tools/index.ts): public GitHub repository stats, the interactive `ask_user` questionnaire, stock price charts with Tavily finance coverage, academic research with Parallel AI search, selectable GitHub App and Google Docs/Sheets plugins, dynamically discovered Notion, Slack, Figma, Gmail, and Drive MCP tools, Parallel web search, and opt-in sandboxed Python execution.
 
 ## Tool parts
 
@@ -365,6 +367,8 @@ Assistant messages are a list of typed parts. [components/chat-message.tsx](comp
 | `tool-parallel_search` / `tool-parallel_extract` | [parallel-web-part.tsx](components/parts/parallel-web-part.tsx)   | Parallel search results and page extraction, including source links and excerpts.                                                            |
 | `tool-ask_user`                                  | [ask-user-part.tsx](components/parts/ask-user-part.tsx)           | The answered questions inline. Pending questions render in [question-card.tsx](components/question-card.tsx), pinned to the scroller bottom. |
 | `tool-create_chart`                              | [chart-part.tsx](components/parts/chart-part.tsx)                 | Streaming progress, an accessible bar/line chart, and an expandable data table.                                                        |
+| `tool-stock_chart`                               | [chart-part.tsx](components/parts/chart-part.tsx)                 | Historical closing-price chart, price source, and Tavily finance coverage.                                                              |
+| `tool-academic_research`                         | [academic-research-part.tsx](components/parts/academic-research-part.tsx) | Parallel AI academic search results with source links, excerpts, and publication dates.                                              |
 | `tool-create_canvas` / `tool-present_report`     | [agent-tools-part.tsx](components/parts/agent-tools-part.tsx)     | Sandboxed HTML previews and structured analysis reports with Markdown, HTML, and JSON downloads.                                      |
 | `source-url`                                     | [sources-part.tsx](components/parts/sources-part.tsx)             | Web search citations, deduped into a "Searched N websites" drawer once the message finishes streaming.                                       |
 
