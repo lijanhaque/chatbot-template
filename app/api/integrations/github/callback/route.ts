@@ -9,8 +9,8 @@ import {
   getPublicAppBaseUrl,
   githubStateCookieName,
   verifyGitHubInstallState,
-} from "@/lib/github-app"
-import { getSession } from "@/lib/session"
+} from "@/lib/integrations/github-app"
+import { getSession } from "@/lib/auth/session"
 
 export const runtime = "nodejs"
 

@@ -21,7 +21,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
-import type { ProjectRecord } from "@/lib/projects"
+import type { ProjectRecord } from "@/lib/projects/projects"
 
 function ProjectListItem({
   project,

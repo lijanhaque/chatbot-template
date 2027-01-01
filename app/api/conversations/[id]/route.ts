@@ -1,7 +1,7 @@
 import { z } from "zod"
 
-import { loadConversation } from "@/lib/chat-store"
-import { getSession } from "@/lib/session"
+import { loadConversation } from "@/lib/chat/chat-store"
+import { getSession } from "@/lib/auth/session"
 
 const idSchema = z.string().uuid()
 

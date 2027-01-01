@@ -9,6 +9,7 @@ import {
 } from "@/tools"
 import { MessageActions } from "@/components/message-actions"
 import { AskUserPart } from "@/components/parts/ask-user-part"
+import { AcademicResearchPart } from "@/components/parts/academic-research-part"
 import { GithubRepoPart } from "@/components/parts/github-repo-part"
 import { GitHubPluginPart } from "@/components/parts/github-plugin-part"
 import { GooglePluginPart } from "@/components/parts/google-plugin-part"
@@ -34,7 +35,7 @@ import { ChartPart } from "@/components/parts/chart-part"
 import { ReactCanvasPart } from "@/components/parts/react-canvas-part"
 import { SourcesPart } from "@/components/parts/sources-part"
 import { TextPart } from "@/components/parts/text-part"
-import { IMAGE_ASPECT_RATIOS, IMAGE_SIZES } from "@/lib/models"
+import { IMAGE_ASPECT_RATIOS, IMAGE_SIZES } from "@/lib/ai/models"
 import {
   Attachment,
   AttachmentAction,
@@ -84,6 +85,7 @@ type StepPart = Extract<
       | "tool-google_sheets"
       | "dynamic-tool"
       | "tool-research"
+      | "tool-academic_research"
       | "tool-searchMemories"
       | "tool-addMemory"
       | "tool-extract_document"
@@ -99,6 +101,7 @@ type StandaloneVisualPart = Extract<
       | "tool-create_canvas"
       | "tool-create_react_canvas"
       | "tool-create_chart"
+      | "tool-stock_chart"
       | "tool-generate_image"
   }
 >
@@ -458,6 +461,14 @@ export function ChatMessage({
                             isStreaming={isStreaming}
                           />
                         )
+                      case "tool-academic_research":
+                        return (
+                          <AcademicResearchPart
+                            key={part.toolCallId}
+                            part={part}
+                            isStreaming={isStreaming}
+                          />
+                        )
                       case "tool-searchMemories":
                       case "tool-addMemory":
                         return (
@@ -509,7 +520,8 @@ export function ChatMessage({
                 part={block}
                 isStreaming={isStreaming}
               />
-            ) : block.type === "tool-create_chart" ? (
+            ) : block.type === "tool-create_chart" ||
+              block.type === "tool-stock_chart" ? (
               <ChartPart
                 key={block.toolCallId}
                 part={block}
@@ -809,6 +821,7 @@ function isStandaloneVisualPart(
     part.type === "tool-create_canvas" ||
     part.type === "tool-create_react_canvas" ||
     part.type === "tool-create_chart" ||
+    part.type === "tool-stock_chart" ||
     part.type === "tool-generate_image"
   )
 }
@@ -847,6 +860,7 @@ function isStepPart(part: ChatMessagePart): part is StepPart {
     part.type === "tool-google_sheets" ||
     part.type === "dynamic-tool" ||
     part.type === "tool-research" ||
+    part.type === "tool-academic_research" ||
     part.type === "tool-searchMemories" ||
     part.type === "tool-addMemory" ||
     part.type === "tool-extract_document" ||

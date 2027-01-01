@@ -1,7 +1,7 @@
 import type Stripe from "stripe"
 
-import { getStripeClient } from "@/lib/stripe"
-import { recordStripeEvent } from "@/lib/stripe-webhook"
+import { getStripeClient } from "@/lib/billing/stripe"
+import { recordStripeEvent } from "@/lib/billing/stripe-webhook"
 
 export const runtime = "nodejs"
 

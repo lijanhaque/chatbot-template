@@ -5,8 +5,8 @@ import {
   deleteProjectSource,
   getProject,
   getProjectSourcePathname,
-} from "@/lib/projects"
-import { getSession } from "@/lib/session"
+} from "@/lib/projects/projects"
+import { getSession } from "@/lib/auth/session"
 
 const idSchema = z.string().uuid()
 

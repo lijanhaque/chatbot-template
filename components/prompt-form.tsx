@@ -12,7 +12,9 @@ import {
   ChevronRightIcon,
   FileIcon,
   GlobeIcon,
+  FileSearchIcon,
   SearchIcon,
+  Table2Icon,
   TerminalIcon,
   XIcon,
   Loader2,
@@ -22,8 +24,8 @@ import { Dialog } from "@base-ui/react/dialog"
 import { Popover } from "@base-ui/react/popover"
 
 import { BrandIcon, type BrandName } from "@/components/brand-icon"
-import type { GatewayModel } from "@/lib/models"
-import { cn } from "@/lib/utils"
+import type { GatewayModel } from "@/lib/ai/models"
+import { cn } from "@/lib/shared/utils"
 import { type PluginId } from "@/tools"
 import { ModelSelect } from "@/components/model-select"
 import { ToolDrawer, ToolDrawerTrigger } from "@/components/parts/tool-drawer"
@@ -415,6 +417,12 @@ export function PromptForm({
   parallelSearchEnabled,
   parallelSearchConfigured,
   onParallelSearchEnabledChange,
+  academicResearchEnabled,
+  academicResearchConfigured,
+  onAcademicResearchEnabledChange,
+  stockChartEnabled,
+  stockChartConfigured,
+  onStockChartEnabledChange,
   webSearchEnabled,
   webSearchConfigured,
   onWebSearchEnabledChange,
@@ -451,6 +459,12 @@ export function PromptForm({
   parallelSearchEnabled: boolean
   parallelSearchConfigured: boolean
   onParallelSearchEnabledChange: (enabled: boolean) => void
+  academicResearchEnabled: boolean
+  academicResearchConfigured: boolean
+  onAcademicResearchEnabledChange: (enabled: boolean) => void
+  stockChartEnabled: boolean
+  stockChartConfigured: boolean
+  onStockChartEnabledChange: (enabled: boolean) => void
   webSearchEnabled: boolean
   webSearchConfigured: boolean
   onWebSearchEnabledChange: (enabled: boolean) => void
@@ -1555,6 +1569,8 @@ export function PromptForm({
           )}
           {(selectedPluginIds.length > 0 ||
             parallelSearchEnabled ||
+            academicResearchEnabled ||
+            stockChartEnabled ||
             webSearchEnabled ||
             agentModeEnabled ||
             codeExecutionEnabled ||
@@ -1616,6 +1632,40 @@ export function PromptForm({
                     aria-label="Disable Firecrawl search"
                     className="rounded-full p-0.5 text-muted-foreground hover:bg-background"
                     onClick={() => onWebSearchEnabledChange(false)}
+                  >
+                    <XIcon className="size-3" />
+                  </button>
+                </span>
+              )}
+              {academicResearchEnabled && (
+                <span className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-indigo-500/20 bg-indigo-500/[0.07] px-2.5 text-xs font-medium">
+                  <FileSearchIcon
+                    aria-hidden="true"
+                    className="size-3.5 text-indigo-500"
+                  />{" "}
+                  Academic research
+                  <button
+                    type="button"
+                    aria-label="Disable academic research"
+                    className="rounded-full p-0.5 text-muted-foreground hover:bg-background"
+                    onClick={() => onAcademicResearchEnabledChange(false)}
+                  >
+                    <XIcon className="size-3" />
+                  </button>
+                </span>
+              )}
+              {stockChartEnabled && (
+                <span className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/[0.07] px-2.5 text-xs font-medium">
+                  <Table2Icon
+                    aria-hidden="true"
+                    className="size-3.5 text-emerald-500"
+                  />{" "}
+                  Stock charts
+                  <button
+                    type="button"
+                    aria-label="Disable stock charts"
+                    className="rounded-full p-0.5 text-muted-foreground hover:bg-background"
+                    onClick={() => onStockChartEnabledChange(false)}
                   >
                     <XIcon className="size-3" />
                   </button>
@@ -1763,6 +1813,12 @@ export function PromptForm({
             parallelSearchEnabled={parallelSearchEnabled}
             parallelSearchConfigured={parallelSearchConfigured}
             onParallelSearchEnabledChange={onParallelSearchEnabledChange}
+            academicResearchEnabled={academicResearchEnabled}
+            academicResearchConfigured={academicResearchConfigured}
+            onAcademicResearchEnabledChange={onAcademicResearchEnabledChange}
+            stockChartEnabled={stockChartEnabled}
+            stockChartConfigured={stockChartConfigured}
+            onStockChartEnabledChange={onStockChartEnabledChange}
             webSearchEnabled={webSearchEnabled}
             webSearchConfigured={webSearchConfigured}
             onWebSearchEnabledChange={onWebSearchEnabledChange}
@@ -2330,6 +2386,17 @@ export function PromptForm({
                           approval.
                         </p>
                       </div>
+                      <p className="mb-3 text-xs leading-relaxed text-muted-foreground">
+                        Google content used for a request may be sent to your
+                        selected AI model provider and saved in chat history.{" "}
+                        <Link
+                          href="/privacy#google-api-data"
+                          className="font-medium underline underline-offset-4"
+                        >
+                          Read how Google data is handled
+                        </Link>
+                        .
+                      </p>
                       <div className="grid gap-2">
                         {filteredGooglePlugins
                           .filter(
@@ -2434,6 +2501,17 @@ export function PromptForm({
                           Google may also request server-side confirmation.
                         </p>
                       </div>
+                      <p className="mb-3 text-xs leading-relaxed text-muted-foreground">
+                        Google content used for a request may be sent to your
+                        selected AI model provider and saved in chat history.{" "}
+                        <Link
+                          href="/privacy#google-api-data"
+                          className="font-medium underline underline-offset-4"
+                        >
+                          Read how Google data is handled
+                        </Link>
+                        .
+                      </p>
                       <div className="divide-y rounded-md border">
                         {filteredGooglePlugins
                           .filter(

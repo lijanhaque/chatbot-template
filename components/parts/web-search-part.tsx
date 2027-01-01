@@ -1,6 +1,6 @@
 "use client"
 
-import { safeHttpUrl } from "@/lib/utils"
+import { safeHttpUrl } from "@/lib/shared/utils"
 import { type WebSearchToolPart } from "@/tools"
 import {
   ArrowUpRightIcon,

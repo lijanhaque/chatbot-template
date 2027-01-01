@@ -4,8 +4,8 @@ import {
   getGoogleConnection,
   getGoogleOAuthConfig,
   revokeGoogleConnection,
-} from "@/lib/google-oauth"
-import { getSession } from "@/lib/session"
+} from "@/lib/integrations/google-oauth"
+import { getSession } from "@/lib/auth/session"
 
 export async function GET(request: Request) {
   const session = await getSession(request.headers)

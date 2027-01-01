@@ -6,8 +6,8 @@ import {
   figmaStateCookieName,
   getFigmaOAuthConfig,
   verifyFigmaConnectState,
-} from "@/lib/figma-mcp"
-import { getSession } from "@/lib/session"
+} from "@/lib/integrations/mcp/figma-mcp"
+import { getSession } from "@/lib/auth/session"
 
 export const runtime = "nodejs"
 

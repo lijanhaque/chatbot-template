@@ -1,28 +1,30 @@
 import { type InferUITools, type UIDataTypes, type UIMessage } from "ai"
 
 import { askUser } from "./ask_user"
+import { createAcademicResearchTool } from "./academic_research"
 import { createCanvas } from "./canvas"
+import { createChart } from "./create_chart"
+import { extractDocument } from "./extract_document"
+import { createGenerateFileTool } from "./generate_file"
+import { createImageGenerationTool } from "./generate_image"
+import { createGitHubIssuesTool } from "./github_issues"
+import { createGitHubPullRequestsTool } from "./github_pull_requests"
+import { createGitHubRepositoryTool } from "./github_repository"
+import { githubRepo } from "./github_repo"
+import { createGoogleDocsTool } from "./google_docs"
+import { createGoogleSheetsTool } from "./google_sheets"
+import { presentReport } from "./present_report"
 import {
   createReactCanvasTool,
   type CreateReactCanvasTool,
 } from "./react-canvas"
-import { extractDocument } from "./extract_document"
-import { githubRepo } from "./github_repo"
-import { createGitHubIssuesTool } from "./github_issues"
-import { createGitHubPullRequestsTool } from "./github_pull_requests"
-import { createGitHubRepositoryTool } from "./github_repository"
-import { createGenerateFileTool } from "./generate_file"
-import { createImageGenerationTool } from "./generate_image"
-import { createChart } from "./create_chart"
-import { presentReport } from "./present_report"
 import { createResearchTool } from "./research"
+import { createStockChartTool, isStockChartConfigured } from "./stock_chart"
 import { getSupermemoryTools } from "./supermemory"
 import { getWebSearch, isWebSearchConfigured } from "./web_search"
-import { createGoogleDocsTool } from "./google_docs"
-import { createGoogleSheetsTool } from "./google_sheets"
-import { getParallelTools, isParallelConfigured } from "@/lib/parallel"
-import { getCodeExecutionTool } from "@/lib/code-execution"
-import type { ImageGenerationOptions } from "@/lib/models"
+import { getCodeExecutionTool } from "@/lib/ai/code-execution"
+import type { ImageGenerationOptions } from "@/lib/ai/models"
+import { getParallelTools, isParallelConfigured } from "@/lib/ai/parallel"
 
 const baseTools = {
   github_repo: githubRepo,
@@ -45,6 +47,8 @@ type ChatTools = typeof baseTools & {
   create_react_canvas: CreateReactCanvasTool
   present_report: typeof presentReport
   create_chart: typeof createChart
+  stock_chart?: ReturnType<typeof createStockChartTool>
+  academic_research?: ReturnType<typeof createAcademicResearchTool>
 } & {
   web_search?: ReturnType<typeof getWebSearch>
   parallel_search?: ReturnType<typeof getParallelTools>["parallel_search"]
@@ -104,6 +108,12 @@ export function getTools(
     create_react_canvas: createReactCanvasTool(),
     present_report: presentReport,
     create_chart: createChart,
+    ...(isStockChartConfigured()
+      ? { stock_chart: createStockChartTool() }
+      : {}),
+    ...(isParallelConfigured()
+      ? { academic_research: createAcademicResearchTool() }
+      : {}),
     ...parallelTools,
     ...(isWebSearchConfigured() ? { web_search: getWebSearch() } : {}),
     executeCode: getCodeExecutionTool(),
@@ -230,4 +240,14 @@ export type PresentReportToolPart = Extract<
 export type ChartToolPart = Extract<
   ChatMessagePart,
   { type: "tool-create_chart" }
+>
+
+export type StockChartToolPart = Extract<
+  ChatMessagePart,
+  { type: "tool-stock_chart" }
+>
+
+export type AcademicResearchToolPart = Extract<
+  ChatMessagePart,
+  { type: "tool-academic_research" }
 >

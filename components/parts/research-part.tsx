@@ -22,7 +22,7 @@ import {
 } from "@/components/coolicons"
 import { MarkdownPre } from "@/components/markdown-code"
 import { StatusIcon } from "@/components/status-icon"
-import { safeHttpUrl } from "@/lib/utils"
+import { safeHttpUrl } from "@/lib/shared/utils"
 import {
   Trace,
   TraceCollapsible,

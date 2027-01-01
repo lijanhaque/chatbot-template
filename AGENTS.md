@@ -37,8 +37,10 @@ Drizzle with Neon Postgres.
   under `components/parts/`.
 - `tools/`: AI SDK tool implementations and their shared registration in
   `tools/index.ts`.
-- `lib/`: authentication, model configuration, chat persistence, integrations,
-  and server-side helpers.
+- `lib/`: server-side code grouped by domain: `auth/`, `ai/`, `billing/`,
+  `chat/`, `projects/`, `prompts/`, `search/`, `security/`, `http/`, and
+  `shared/`. External services live in `integrations/`, with MCP connectors in
+  `integrations/mcp/`; UI helpers live in `ui/`.
 - `db/schema.ts`: Drizzle schema. `drizzle/`: generated SQL migrations.
 - `.agents/skills/`: repository-specific agent skills.
 

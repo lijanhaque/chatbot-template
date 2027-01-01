@@ -1,7 +1,7 @@
 import { tool } from "ai"
 import { z } from "zod"
 
-import { fileProxyPath, putUserFile } from "@/lib/blob"
+import { fileProxyPath, putUserFile } from "@/lib/integrations/blob"
 
 const MAX_CONTENT_CHARACTERS = 250_000
 
@@ -80,7 +80,7 @@ export function createGenerateFileTool(userId: string) {
       const mediaType = MEDIA_TYPES[format]
       try {
         const file = new File([content], safeFilename, { type: mediaType })
-        const { blob, access } = await putUserFile(
+        const { blob } = await putUserFile(
           userId,
           `generated/${safeFilename}`,
           file,
@@ -91,8 +91,7 @@ export function createGenerateFileTool(userId: string) {
           filename: safeFilename,
           mediaType,
           sizeBytes: new TextEncoder().encode(content).byteLength,
-          downloadUrl:
-            access === "public" ? blob.url : fileProxyPath(blob.pathname),
+          downloadUrl: fileProxyPath(blob.pathname),
         }
       } catch (error) {
         return {

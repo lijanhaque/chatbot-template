@@ -5,8 +5,8 @@ import { Popover } from "@base-ui/react/popover"
 import { SiGoogle, SiOpenrouter } from "@icons-pack/react-simple-icons"
 import { Check, ChevronDown, Search, Star, X } from "@/components/coolicons"
 
-import { type GatewayModel } from "@/lib/models"
-import { cn } from "@/lib/utils"
+import { type GatewayModel } from "@/lib/ai/models"
+import { cn } from "@/lib/shared/utils"
 
 const providers = ["All", "Google", "Groq", "OpenRouter", "Vertex"] as const
 type ProviderFilter = (typeof providers)[number]

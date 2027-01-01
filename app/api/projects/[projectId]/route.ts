@@ -8,10 +8,10 @@ import {
   getProjectSourcePathnames,
   projectMemoryModes,
   updateProject,
-} from "@/lib/projects"
-import { getSession } from "@/lib/session"
-import { getAccountPlan } from "@/lib/account"
-import { PLAN_CONFIG } from "@/lib/plans"
+} from "@/lib/projects/projects"
+import { getSession } from "@/lib/auth/session"
+import { getAccountPlan } from "@/lib/billing/account"
+import { PLAN_CONFIG } from "@/lib/billing/plans"
 
 const projectIdSchema = z.string().uuid()
 const deleteProjectSchema = z.object({

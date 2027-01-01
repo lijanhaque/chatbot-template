@@ -4,6 +4,7 @@ overrides:
   "@ai-sdk/provider": 4.0.39
   zod: 4.6.7
   pdfjs-dist: 6.2.108
+  "esbuild@<=0.24.2": 0.25.12
 
 allowBuilds:
   sharp: true

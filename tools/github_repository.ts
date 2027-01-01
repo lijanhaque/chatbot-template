@@ -7,7 +7,7 @@ import {
   getErrorMessage,
   isRecord,
   requestGitHubRepositoryApi,
-} from "@/lib/github-api"
+} from "@/lib/integrations/github-api"
 
 const repositoryFields = {
   owner: z

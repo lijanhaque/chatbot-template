@@ -4,7 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 
 import { startBillingPortalSession } from "@/app/actions/stripe"
-import { PLAN_CONFIG, type PaidPlanId, type PlanId } from "@/lib/plans"
+import { PLAN_CONFIG, type PaidPlanId, type PlanId } from "@/lib/billing/plans"
 
 const planCards: {
   id: PlanId

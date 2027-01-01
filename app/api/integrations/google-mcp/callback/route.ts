@@ -8,8 +8,8 @@ import {
   googleMcpStateCookieName,
   saveGoogleMcpConnection,
   verifyGoogleMcpConnectState,
-} from "@/lib/google-mcp"
-import { getSession } from "@/lib/session"
+} from "@/lib/integrations/mcp/google-mcp"
+import { getSession } from "@/lib/auth/session"
 
 export const runtime = "nodejs"
 

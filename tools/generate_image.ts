@@ -7,12 +7,13 @@ import {
   IMAGE_ASPECT_RATIOS,
   IMAGE_SIZES,
   type ImageGenerationOptions,
-} from "@/lib/models"
+} from "@/lib/ai/models"
+import { fileProxyPath } from "@/lib/integrations/blob"
 
 const IMAGE_MODEL_ID = "gemini-3.1-flash-image-preview"
 
 const generatedImageSchema = z.object({
-  url: z.string().url(),
+  url: z.string().startsWith("/api/files/"),
   mediaType: z.string().startsWith("image/"),
   filename: z.string().min(1),
 })
@@ -96,14 +97,14 @@ export function createImageGenerationTool({
             `${userId}/generated/${conversationId}/${crypto.randomUUID()}`,
             Buffer.from(image.uint8Array),
             {
-              access: "public",
+              access: "private",
               contentType: image.mediaType,
               addRandomSuffix: true,
             }
           )
 
           return {
-            url: blob.url,
+            url: fileProxyPath(blob.pathname),
             mediaType: image.mediaType,
             filename,
           }

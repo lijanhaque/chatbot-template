@@ -4,8 +4,8 @@ import {
   disconnectFigma,
   getFigmaConnectionStatus,
   getFigmaOAuthConfig,
-} from "@/lib/figma-mcp"
-import { getSession } from "@/lib/session"
+} from "@/lib/integrations/mcp/figma-mcp"
+import { getSession } from "@/lib/auth/session"
 
 export async function GET(request: Request) {
   const session = await getSession(request.headers)

@@ -1,7 +1,7 @@
 import { z } from "zod"
 
-import { createProject, listProjects, projectMemoryModes } from "@/lib/projects"
-import { getSession } from "@/lib/session"
+import { createProject, listProjects, projectMemoryModes } from "@/lib/projects/projects"
+import { getSession } from "@/lib/auth/session"
 
 const createProjectSchema = z.object({
   name: z.string().trim().min(1).max(80),

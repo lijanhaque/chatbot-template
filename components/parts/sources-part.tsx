@@ -1,7 +1,7 @@
 import { ArrowUpRightIcon, GlobeIcon } from "@/components/coolicons"
 
 import { type ChatMessagePart, type SourceUrlPart } from "@/tools"
-import { safeHttpUrl } from "@/lib/utils"
+import { safeHttpUrl } from "@/lib/shared/utils"
 import { SourceFavicon } from "@/components/parts/source-favicon"
 import {
   Trace,

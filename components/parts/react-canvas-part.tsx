@@ -36,7 +36,7 @@ import {
   TraceIcon,
   TraceTitle,
 } from "@/components/ui/trace"
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/shared/utils"
 
 const REACT_VERSION = "19.3.0"
 const REACT_ESM_URL = `https://esm.sh/react@${REACT_VERSION}`

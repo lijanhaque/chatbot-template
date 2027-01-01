@@ -4,8 +4,8 @@ import {
   disconnectSlack,
   getSlackConnectionStatus,
   getSlackOAuthConfig,
-} from "@/lib/slack-mcp"
-import { getSession } from "@/lib/session"
+} from "@/lib/integrations/mcp/slack-mcp"
+import { getSession } from "@/lib/auth/session"
 
 export async function GET(request: Request) {
   const session = await getSession(request.headers)

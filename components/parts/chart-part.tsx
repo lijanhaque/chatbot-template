@@ -1,9 +1,10 @@
 "use client"
 
-import { type ChartToolPart } from "@/tools"
+import { type ChartToolPart, type StockChartToolPart } from "@/tools"
 import { Table2Icon } from "@/components/coolicons"
 import { StatusIcon } from "@/components/status-icon"
 import { TraceIcon, TraceLine, TraceTitle } from "@/components/ui/trace"
+import { safeHttpUrl } from "@/lib/shared/utils"
 
 const CHART_COLORS = [
   "var(--color-chart-1)",
@@ -33,7 +34,7 @@ export function ChartPart({
   part,
   isStreaming,
 }: {
-  part: ChartToolPart
+  part: ChartToolPart | StockChartToolPart
   isStreaming: boolean
 }) {
   if (part.state === "output-error") {
@@ -61,10 +62,19 @@ export function ChartPart({
     )
   }
 
-  const { title, summary, chartType, categories, series } = part.output
+  const isStockChart = part.type === "tool-stock_chart"
+  const chart = isStockChart ? part.output.chart : part.output
+  const { title, summary, chartType, categories, series } = chart
   const values = series.flatMap(({ values }) => values)
-  const minimum = Math.min(0, ...values)
-  const maximum = Math.max(0, ...values)
+  const dataMinimum = Math.min(...values)
+  const dataMaximum = Math.max(...values)
+  const stockPadding = Math.max((dataMaximum - dataMinimum) * 0.05, 0.01)
+  const minimum = isStockChart
+    ? dataMinimum - stockPadding
+    : Math.min(0, dataMinimum)
+  const maximum = isStockChart
+    ? dataMaximum + stockPadding
+    : Math.max(0, dataMaximum)
   const range = maximum - minimum || 1
   const y = (value: number) =>
     PLOT.bottom - ((value - minimum) / range) * (PLOT.bottom - PLOT.top)
@@ -80,7 +90,7 @@ export function ChartPart({
         ((index + 0.5) / categories.length) * (PLOT.right - PLOT.left)
   const slotWidth = (PLOT.right - PLOT.left) / categories.length
   const barWidth = (slotWidth * 0.72) / series.length
-  const zeroY = y(0)
+  const zeroY = isStockChart ? PLOT.bottom : y(0)
 
   return (
     <section className="w-full min-w-0 space-y-3 rounded-xl border bg-card p-4">
@@ -92,6 +102,25 @@ export function ChartPart({
           </p>
         )}
       </header>
+
+      {isStockChart && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          <span>
+            {part.output.symbol} · {part.output.period} · As of{" "}
+            {part.output.asOf}
+          </span>
+          {safeHttpUrl(part.output.quoteSource) && (
+            <a
+              href={part.output.quoteSource}
+              target="_blank"
+              rel="noreferrer"
+              className="underline underline-offset-2 hover:text-foreground"
+            >
+              Historical price source
+            </a>
+          )}
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-x-4 gap-y-2" aria-label="Chart legend">
         {series.map((item, index) => (
@@ -143,14 +172,16 @@ export function ChartPart({
               </g>
             )
           })}
-          <line
-            x1={PLOT.left}
-            x2={PLOT.right}
-            y1={zeroY}
-            y2={zeroY}
-            stroke="var(--color-muted-foreground)"
-            strokeOpacity="0.55"
-          />
+          {!isStockChart && (
+            <line
+              x1={PLOT.left}
+              x2={PLOT.right}
+              y1={zeroY}
+              y2={zeroY}
+              stroke="var(--color-muted-foreground)"
+              strokeOpacity="0.55"
+            />
+          )}
           {chartType === "bar"
             ? series.map((item, seriesIndex) =>
                 item.values.map((value, categoryIndex) => {
@@ -279,6 +310,57 @@ export function ChartPart({
           </table>
         </div>
       </details>
+
+      {isStockChart && (
+        <div className="space-y-3 border-t pt-3">
+          {part.output.marketContext && (
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              {part.output.marketContext}
+            </p>
+          )}
+          {part.output.marketNews.length > 0 && (
+            <details>
+              <summary className="cursor-pointer text-xs font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                Tavily finance coverage ({part.output.marketNews.length})
+              </summary>
+              <ul className="mt-2 space-y-2">
+                {part.output.marketNews.map((article, index) => {
+                  const url = safeHttpUrl(article.url)
+                  return (
+                    <li
+                      key={`${article.url}-${index}`}
+                      className="space-y-1 text-xs"
+                    >
+                      {url ? (
+                        <a
+                          href={url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-medium underline underline-offset-2 hover:text-foreground"
+                        >
+                          {article.title || article.url}
+                        </a>
+                      ) : (
+                        <p className="font-medium">{article.title}</p>
+                      )}
+                      {article.publishedDate && (
+                        <p className="text-muted-foreground">
+                          {article.publishedDate}
+                        </p>
+                      )}
+                      {article.content && (
+                        <p className="line-clamp-3 leading-relaxed text-muted-foreground">
+                          {article.content}
+                        </p>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            </details>
+          )}
+        </div>
+      )}
     </section>
   )
 }
