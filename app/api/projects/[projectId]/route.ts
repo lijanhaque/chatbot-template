@@ -1,7 +1,7 @@
-import { del } from "@vercel/blob"
 import { z } from "zod"
 
 import { pluginIds } from "@/tools"
+import { deleteBlob } from "@/lib/integrations/blob"
 import {
   deleteProject,
   getProject,
@@ -147,7 +147,7 @@ export async function DELETE(
   )
 
   try {
-    await Promise.all(sourcePathnames.map((pathname) => del(pathname)))
+    await Promise.all(sourcePathnames.map((pathname) => deleteBlob(pathname)))
   } catch {
     return Response.json(
       { error: "Unable to delete the project's source files from storage." },
