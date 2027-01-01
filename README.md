@@ -55,6 +55,13 @@ For local authentication, create `BETTER_AUTH_SECRET` with
 `GITHUB_APP_PRIVATE_KEY`; multiline PEM values and escaped `\n` sequences are
 supported. Never commit `.env.local`.
 
+File uploads and project sources require a **Private** Vercel Blob store.
+Connect it to each Vercel environment that needs uploads (Production, Preview,
+and Development). Vercel deployments use the connected store's OIDC
+credentials. For local development, set `BLOB_READ_WRITE_TOKEN` to the private
+store's read-write token. Public Blob stores cannot accept these private
+uploads.
+
 Set `DATABASE_URL` to a reachable Neon Postgres database, then apply the
 database schema before starting the app:
 
@@ -94,7 +101,7 @@ pnpm start
 | `RESEND_API_KEY`                     | Password reset emails                 | Server-only Resend API key for password reset emails.                                                             |
 | `AUTH_EMAIL_FROM`                    | Password reset emails                 | Sender identity on a domain verified with Resend, for example `Vertix <auth@example.com>`.                        |
 | `SERVER_ACTION_ALLOWED_ORIGINS`      | Proxy deployments                     | Optional comma-separated hostnames trusted for Server Actions when proxy headers do not match the browser origin. |
-| `BLOB_READ_WRITE_TOKEN`              | For uploads                           | Vercel Blob token used for chat attachments.                                                                      |
+| `BLOB_READ_WRITE_TOKEN`              | Local uploads                         | Read-write token for a Private Vercel Blob store. Vercel deployments use OIDC when a store is connected.           |
 | `AI_GATEWAY_API_KEY`                 | Local dev only                        | AI Gateway API key. Not needed on Vercel deployments using OIDC.                                                  |
 | `OPENROUTER_API_KEY`                 | OpenRouter models and Agent mode      | API key used by the OpenRouter model choices and free-model research worker.                                      |
 | `GOOGLE_GENERATIVE_AI_API_KEY`       | Agent mode and image generation      | Google AI Studio API key for the Gemini orchestrator, research worker, and Gemini image-generation tool.           |

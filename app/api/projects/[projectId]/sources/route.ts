@@ -1,6 +1,9 @@
-import { del } from "@vercel/blob"
 import { OfficeErrorType, type OfficeError } from "officeparser"
-import { putUserFile } from "@/lib/integrations/blob"
+import {
+  deleteBlob,
+  hasBlobCredentials,
+  putUserFile,
+} from "@/lib/integrations/blob"
 import { getProject, listProjectSources, saveProjectSource } from "@/lib/projects/projects"
 import { extractProjectSourceText } from "@/lib/projects/project-source-extraction"
 import { getSession } from "@/lib/auth/session"
@@ -70,7 +73,7 @@ export async function POST(
   if (!session) {
     return Response.json({ error: "Authentication required." }, { status: 401 })
   }
-  if (!process.env.BLOB_READ_WRITE_TOKEN) {
+  if (!hasBlobCredentials()) {
     return Response.json(
       { error: "Vercel Blob is not configured on this server." },
       { status: 503 }
@@ -157,7 +160,7 @@ export async function POST(
     })
     return Response.json({ source }, { status: 201 })
   } catch {
-    await del(blob.blob.url).catch(() => undefined)
+    await deleteBlob(blob.blob.url).catch(() => undefined)
     return Response.json({ error: "Unable to register the project source." }, { status: 500 })
   }
 }

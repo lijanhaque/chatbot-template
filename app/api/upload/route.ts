@@ -1,7 +1,9 @@
-import { put } from "@vercel/blob"
-
 import { getSession } from "@/lib/auth/session"
-import { fileProxyPath } from "@/lib/integrations/blob"
+import {
+  fileProxyPath,
+  hasBlobCredentials,
+  putUserFile,
+} from "@/lib/integrations/blob"
 
 const allowedContentTypes = [
   "image/jpeg",
@@ -60,7 +62,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "Authentication required." }, { status: 401 })
   }
 
-  if (!process.env.BLOB_READ_WRITE_TOKEN) {
+  if (!hasBlobCredentials()) {
     return Response.json(
       { error: "Vercel Blob is not configured on this server." },
       { status: 503 }
@@ -103,14 +105,11 @@ export async function POST(request: Request) {
     }
 
     try {
-      const blob = await put(
-        `${session.user.id}/${crypto.randomUUID()}-${sanitizeFilename(file.name)}`,
+      const { blob } = await putUserFile(
+        session.user.id,
+        `${crypto.randomUUID()}-${sanitizeFilename(file.name)}`,
         file,
-        {
-          access: "private",
-          contentType: resolvedContentType,
-          addRandomSuffix: true,
-        }
+        resolvedContentType
       )
       const url = fileProxyPath(blob.pathname)
       return Response.json({
@@ -122,6 +121,18 @@ export async function POST(request: Request) {
       })
     } catch (error) {
       console.error("Vercel Blob upload failed:", error)
+      if (
+        error instanceof Error &&
+        /private access.*public store/i.test(error.message)
+      ) {
+        return Response.json(
+          {
+            error:
+              "Uploads require a Private Vercel Blob store. Connect a Private store to this environment and use its credentials.",
+          },
+          { status: 503 }
+        )
+      }
       return Response.json(
         { error: "Unable to upload the file. Please try again." },
         { status: 502 }

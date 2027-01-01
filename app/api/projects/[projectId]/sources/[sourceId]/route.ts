@@ -1,6 +1,6 @@
-import { del } from "@vercel/blob"
 import { z } from "zod"
 
+import { deleteBlob } from "@/lib/integrations/blob"
 import {
   deleteProjectSource,
   getProject,
@@ -41,7 +41,7 @@ export async function DELETE(
   }
 
   try {
-    await del(pathname)
+    await deleteBlob(pathname)
   } catch {
     return Response.json({ error: "Unable to delete the source file from storage." }, { status: 502 })
   }

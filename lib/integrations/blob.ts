@@ -1,4 +1,34 @@
-import { get, put, type PutBlobResult } from "@vercel/blob"
+import { del, get, put, type PutBlobResult } from "@vercel/blob"
+
+function getBlobAuthOptions() {
+  const isVercelDeployment =
+    process.env.VERCEL_ENV === "production" ||
+    process.env.VERCEL_ENV === "preview"
+  const hasOidcCredentials =
+    Boolean(process.env.VERCEL_OIDC_TOKEN) && Boolean(process.env.BLOB_STORE_ID)
+
+  if (isVercelDeployment && hasOidcCredentials) {
+    return {}
+  }
+
+  const token = process.env.BLOB_READ_WRITE_TOKEN
+  if (token) {
+    return { token }
+  }
+
+  if (hasOidcCredentials) {
+    return {}
+  }
+
+  throw new Error("Vercel Blob credentials are not configured.")
+}
+
+export function hasBlobCredentials() {
+  return (
+    Boolean(process.env.BLOB_READ_WRITE_TOKEN) ||
+    (Boolean(process.env.VERCEL_OIDC_TOKEN) && Boolean(process.env.BLOB_STORE_ID))
+  )
+}
 
 /**
  * Stores a file in Vercel Blob under `<userId>/...`.
@@ -17,8 +47,13 @@ export async function putUserFile(
     access: "private",
     contentType,
     addRandomSuffix: true,
+    ...getBlobAuthOptions(),
   })
   return { blob, access: "private" }
+}
+
+export async function deleteBlob(urlOrPathname: string | string[]) {
+  await del(urlOrPathname, getBlobAuthOptions())
 }
 
 const FILES_ROUTE_PREFIX = "/api/files/"
@@ -75,7 +110,10 @@ export async function readBlob(
   pathname: string
 ): Promise<{ bytes: Uint8Array; contentType: string } | null> {
   for (const access of ["private", "public"] as const) {
-    const result = await get(pathname, { access })
+    const result = await get(pathname, {
+      access,
+      ...getBlobAuthOptions(),
+    })
     if (!result || result.statusCode !== 200) continue
     const bytes = new Uint8Array(await new Response(result.stream).arrayBuffer())
     return { bytes, contentType: result.blob.contentType }
