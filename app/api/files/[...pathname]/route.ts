@@ -1,5 +1,6 @@
 import { getSession } from "@/lib/auth/session"
 import {
+  hasBlobCredentials,
   isOwnedBlobPathname,
   readBlob,
 } from "@/lib/integrations/blob"
@@ -13,7 +14,7 @@ export async function GET(
     return Response.json({ error: "Authentication required." }, { status: 401 })
   }
 
-  if (!process.env.BLOB_READ_WRITE_TOKEN) {
+  if (!hasBlobCredentials()) {
     return Response.json(
       { error: "Vercel Blob is not configured on this server." },
       { status: 503 }
