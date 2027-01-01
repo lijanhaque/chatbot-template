@@ -13,7 +13,8 @@ A minimal chatbot template built with Next.js, the [AI SDK](https://ai-sdk.dev),
 - Streaming chat with markdown rendering and shadcn/typeset
 - Tool calling example
 - Web search via each provider's built-in search tool
-- Agent Skills for reusable code review, deep research, and technical writing instructions
+- 20 built-in Agent Skills plus per-user custom skills, automatically matched to
+  requests in standard chat and Agent mode
 - Agent mode with bounded multi-step research, parallel research workers, source verification, and current official AI SDK documentation lookup when relevant
 - Personalized chat suggestions generated with Gemini from recent prompts and enabled tools; projects use deterministic prompts based on source availability
 - Structured analysis reports, accessible bar/line chart cards, and sandboxed diagram/document previews in standard and project chats

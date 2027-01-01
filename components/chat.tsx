@@ -8,13 +8,11 @@ import {
 } from "ai"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Dialog } from "@base-ui/react/dialog"
 import {
   Check,
   CalendarDays,
   ChevronDown,
   ChevronRight,
-  Clock3,
   CircleHelp,
   FilePlus2Icon,
   FileTextIcon,
@@ -28,6 +26,7 @@ import {
   Puzzle,
   Settings,
   Sparkles,
+  Search,
   Trash,
   X,
 } from "@/components/coolicons"
@@ -35,7 +34,10 @@ import { GridFullWaveLoader } from "@/components/ui/grid-full-wave-loader"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
@@ -45,7 +47,6 @@ import {
   resolveChatModelId,
   type GatewayModel,
 } from "@/lib/ai/models"
-import { AGENT_SKILLS, type AgentSkillId } from "@/lib/ai/agent-skills"
 import {
   getProjectSourcePromptSuggestions,
   type PromptSuggestion,
@@ -79,7 +80,6 @@ import { Trace, TraceIcon, TraceLine, TraceTitle } from "@/components/ui/trace"
 import type { FileUIPart } from "ai"
 import type { ConversationSummary } from "@/lib/chat/chat-store"
 
-const formatNumber = new Intl.NumberFormat("en-US").format
 const subscribeToHydration = () => () => {}
 const getHydratedSnapshot = () => true
 const getServerHydrationSnapshot = () => false
@@ -154,9 +154,7 @@ const DEFAULT_IMAGE_GENERATION_OPTIONS: ImageGenerationOptions = {
   imageSize: "1K",
 }
 
-function getImageGenerationRequestOptions(
-  options: ImageGenerationOptions
-) {
+function getImageGenerationRequestOptions(options: ImageGenerationOptions) {
   return { imageGeneration: options }
 }
 
@@ -442,6 +440,7 @@ export function Chat({
   agentModeConfigured = false,
   activeTab,
   onTabChange,
+  onProjectSettingsOpen,
   sources,
   isUploading,
   projectError,
@@ -471,6 +470,7 @@ export function Chat({
   agentModeConfigured?: boolean
   activeTab?: ProjectTab
   onTabChange?: (tab: ProjectTab) => void
+  onProjectSettingsOpen?: () => void
   sources?: ProjectSource[]
   isUploading?: boolean
   projectError?: string
@@ -541,8 +541,6 @@ export function Chat({
   const [codeExecutionEnabled, setCodeExecutionEnabled] = React.useState(false)
   const [agentModePreference, setAgentModeEnabled] = React.useState(false)
   const agentModeEnabled = hasPaidFeatures && agentModePreference
-  const [activeSkillIds, setActiveSkillIds] = React.useState<AgentSkillId[]>([])
-  const [isSkillDialogOpen, setIsSkillDialogOpen] = React.useState(false)
   const [canvasEnabled, setCanvasEnabled] = React.useState(false)
   const [imageGenerationOptions, setImageGenerationOptions] =
     React.useState<ImageGenerationOptions>(DEFAULT_IMAGE_GENERATION_OPTIONS)
@@ -554,6 +552,18 @@ export function Chat({
     (conversation) => !hiddenConversationIdSet.has(conversation.id)
   )
   const [isSelectingChats, setIsSelectingChats] = React.useState(false)
+  const [isConversationSearchOpen, setIsConversationSearchOpen] =
+    React.useState(false)
+  const [isConversationHistoryOpen, setIsConversationHistoryOpen] =
+    React.useState(false)
+  const [conversationSearchQuery, setConversationSearchQuery] =
+    React.useState("")
+  const conversationSearchInputRef = React.useRef<HTMLInputElement>(null)
+  React.useEffect(() => {
+    if (isConversationSearchOpen) {
+      conversationSearchInputRef.current?.focus()
+    }
+  }, [isConversationSearchOpen])
   const [selectedConversationIds, setSelectedConversationIds] = React.useState<
     string[]
   >([])
@@ -705,7 +715,6 @@ export function Chat({
           model: effectiveModel,
           ...getImageGenerationRequestOptions(imageGenerationOptions),
           agentMode: agentModeEnabled,
-          skillIds: activeSkillIds,
           conversationId: activeConversationId,
           ...(projectId ? { projectId } : {}),
           pluginIds: activePluginIds,
@@ -736,7 +745,6 @@ export function Chat({
     setMessages([])
     setSuggestionRefreshId((current) => current + 1)
     setActiveConversationId(null)
-    setActiveSkillIds([])
     setConversationError("")
     setSidebarOpen(false)
   }
@@ -787,7 +795,6 @@ export function Chat({
           model: requestModel,
           ...getImageGenerationRequestOptions(imageGeneration),
           agentMode: useAgentMode,
-          skillIds: activeSkillIds,
           conversationId,
           ...(projectId ? { projectId } : {}),
           pluginIds,
@@ -819,7 +826,6 @@ export function Chat({
           model: effectiveModel,
           ...getImageGenerationRequestOptions(imageGenerationOptions),
           agentMode: agentModeEnabled,
-          skillIds: activeSkillIds,
           conversationId: activeConversationId,
           ...(projectId ? { projectId } : {}),
           pluginIds: activePluginIds,
@@ -969,6 +975,9 @@ export function Chat({
     }
   }
 
+  const normalizedConversationSearchQuery = conversationSearchQuery
+    .trim()
+    .toLocaleLowerCase()
   const conversationGroups = React.useMemo(() => {
     if (!hasMounted) {
       return []
@@ -988,6 +997,15 @@ export function Chat({
     previousWeek.setDate(previousWeek.getDate() - 7)
 
     for (const conversation of conversations) {
+      if (
+        normalizedConversationSearchQuery &&
+        !conversation.title
+          .toLocaleLowerCase()
+          .includes(normalizedConversationSearchQuery)
+      ) {
+        continue
+      }
+
       const updatedAt = new Date(conversation.updatedAt)
       const group =
         updatedAt >= today
@@ -1001,7 +1019,7 @@ export function Chat({
     }
 
     return [...groups].filter(([, items]) => items.length > 0)
-  }, [conversations, hasMounted])
+  }, [conversations, hasMounted, normalizedConversationSearchQuery])
 
   const userInitials =
     user?.name
@@ -1041,46 +1059,104 @@ export function Chat({
         aria-hidden={!sidebarOpen}
         inert={!sidebarOpen}
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex w-72 max-w-[calc(100vw_-_2.5rem)] flex-col border-r bg-background transition-transform duration-200 md:z-20",
+          "fixed inset-y-0 left-0 z-40 flex w-[min(20rem,30vw)] max-w-[calc(100vw_-_2.5rem)] flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-transform duration-200 max-md:w-72 md:z-20",
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
-        <div className="flex h-16 shrink-0 items-center justify-between border-b px-5">
-          <Link href="/" className="flex items-center gap-2.5 font-semibold">
-            <span className="vertix-mark" aria-hidden="true">
-              <VertixGlyph />
-            </span>
-            <span className="vertix-wordmark text-xl">Vertix</span>
+        <div className="flex h-12 shrink-0 items-center justify-between px-3">
+          <Link
+            href="/"
+            className="flex items-center gap-2 text-sm font-semibold tracking-tight"
+          >
+            <VertixGlyph />
+            {projectName ?? "Vertix"}
           </Link>
           <button
             type="button"
-            className="inline-flex size-9 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground md:hidden"
+            className="inline-flex size-8 items-center justify-center rounded-md text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
             aria-label="Close sidebar"
             onClick={() => setSidebarOpen(false)}
           >
-            <X className="size-4" aria-hidden="true" />
+            <PanelLeftClose className="size-4" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="p-4">
+        <div className="px-2 pb-2">
           <button
             type="button"
             onClick={startNewChat}
-            className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary px-3 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+            className="flex h-9 w-full items-center gap-3 rounded-md bg-sidebar-accent px-3 text-left text-sm font-medium text-sidebar-accent-foreground transition-colors hover:bg-sidebar-accent/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <Plus className="size-4" aria-hidden="true" />
             New chat
           </button>
         </div>
 
-        <nav aria-label="Workspace" className="space-y-1 px-3 pb-4">
+        <nav aria-label="Workspace" className="space-y-0.5 px-2 pb-3">
+          {isConversationSearchOpen ? (
+            <div className="flex h-9 items-center gap-2 rounded-md bg-sidebar-accent px-2.5 focus-within:ring-2 focus-within:ring-ring">
+              <Search
+                className="size-4 shrink-0 text-sidebar-foreground/75"
+                aria-hidden="true"
+              />
+              <input
+                ref={conversationSearchInputRef}
+                type="search"
+                value={conversationSearchQuery}
+                onChange={(event) =>
+                  setConversationSearchQuery(event.currentTarget.value)
+                }
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") {
+                    setConversationSearchQuery("")
+                    setIsConversationSearchOpen(false)
+                  }
+                }}
+                aria-label="Search conversations"
+                placeholder="Search chats"
+                className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-sidebar-foreground/55"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setConversationSearchQuery("")
+                  setIsConversationSearchOpen(false)
+                }}
+                aria-label="Close search"
+                className="inline-flex size-6 shrink-0 items-center justify-center rounded text-sidebar-foreground/65 hover:bg-sidebar-accent-foreground/10 hover:text-sidebar-foreground focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <X className="size-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setIsConversationSearchOpen(true)
+                setIsConversationHistoryOpen(true)
+              }}
+              className="flex h-9 w-full items-center gap-3 rounded-md px-3 text-left text-sm transition-colors hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <Search
+                className="size-4 text-sidebar-foreground/75"
+                aria-hidden="true"
+              />
+              Search
+            </button>
+          )}
           <Link
             href="/projects"
             onClick={() => setSidebarOpen(false)}
-            className="flex items-center gap-3 rounded-lg bg-muted px-3 py-2.5 text-sm font-medium"
+            aria-current={projectId ? "page" : undefined}
+            className={cn(
+              "flex h-9 items-center gap-3 rounded-md px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+              projectId
+                ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+                : "hover:bg-sidebar-accent"
+            )}
           >
             <FolderKanban
-              className="size-4 text-muted-foreground"
+              className="size-4 text-sidebar-foreground/75"
               aria-hidden="true"
             />
             Projects
@@ -1088,143 +1164,47 @@ export function Chat({
           <button
             type="button"
             onClick={() => setIsPluginDialogOpen(true)}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors hover:bg-muted"
+            className="flex h-9 w-full items-center gap-3 rounded-md px-3 text-left text-sm transition-colors hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <Puzzle
-              className="size-4 text-muted-foreground"
+              className="size-4 text-sidebar-foreground/75"
               aria-hidden="true"
             />
             Plugins
-            <ChevronRight
-              className="ml-auto size-4 text-muted-foreground"
+          </button>
+          <Link
+            href="/skills"
+            onClick={() => setSidebarOpen(false)}
+            className="flex h-9 w-full items-center gap-3 rounded-md px-3 text-left text-sm transition-colors hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <Sparkles
+              className="size-4 text-sidebar-foreground/75"
               aria-hidden="true"
             />
-          </button>
+            Skills
+            <ChevronRight
+              className="ml-auto size-4 text-sidebar-foreground/65"
+              aria-hidden="true"
+            />
+          </Link>
           <button
             type="button"
             disabled
             title="Schedule is coming soon"
-            className="flex w-full cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-muted-foreground/70"
+            className="flex h-9 w-full cursor-not-allowed items-center gap-3 rounded-md px-3 text-left text-sm text-sidebar-foreground/50"
           >
             <CalendarDays className="size-4" aria-hidden="true" />
             Schedule
-            <span className="ml-auto text-[10px]">Soon</span>
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              hasPaidFeatures
-                ? setIsSkillDialogOpen(true)
-                : router.push("/pricing")
-            }
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors hover:bg-muted"
-          >
-            <Sparkles
-              className="size-4 text-muted-foreground"
-              aria-hidden="true"
-            />
-            Skills
-            {!hasPaidFeatures && (
-              <span className="ml-auto text-xs text-muted-foreground">
-                Pro or Max
-              </span>
-            )}
-            {activeSkillIds.length > 0 && (
-              <span className="ml-auto text-xs text-muted-foreground">
-                {activeSkillIds.length} active
-              </span>
-            )}
-            {activeSkillIds.length === 0 && hasPaidFeatures && (
-              <ChevronRight
-                className="ml-auto size-4 text-muted-foreground"
-                aria-hidden="true"
-              />
-            )}
+            <span className="ml-auto text-xs">Soon</span>
           </button>
         </nav>
 
-        <Dialog.Root
-          open={isSkillDialogOpen}
-          onOpenChange={setIsSkillDialogOpen}
-        >
-          <Dialog.Portal>
-            <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm" />
-            <Dialog.Popup className="fixed top-1/2 left-1/2 z-50 w-[min(42rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-lg border bg-background p-5 shadow-2xl outline-none">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <Dialog.Title className="text-lg font-semibold">
-                    Agent Skills
-                  </Dialog.Title>
-                  <Dialog.Description className="mt-1 text-sm text-muted-foreground">
-                    Add reusable working methods to this chat. Skills change
-                    instructions, not tool permissions.
-                  </Dialog.Description>
-                </div>
-                <Dialog.Close
-                  aria-label="Close skills"
-                  className="rounded-md p-1 text-muted-foreground hover:bg-muted"
-                >
-                  <X className="size-4" aria-hidden="true" />
-                </Dialog.Close>
-              </div>
-
-              <div className="mt-5 grid gap-2 sm:grid-cols-3">
-                {AGENT_SKILLS.map((skill) => {
-                  const active = activeSkillIds.includes(skill.id)
-                  return (
-                    <button
-                      key={skill.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() =>
-                        setActiveSkillIds((current) =>
-                          active
-                            ? current.filter((id) => id !== skill.id)
-                            : current.length < 3
-                              ? [...current, skill.id]
-                              : current
-                        )
-                      }
-                      className={cn(
-                        "min-h-32 rounded-lg border p-3 text-left transition-colors",
-                        active
-                          ? "border-foreground bg-muted"
-                          : "hover:bg-muted/60"
-                      )}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-medium">
-                          {skill.name}
-                        </span>
-                        {active && (
-                          <span className="text-xs text-muted-foreground">
-                            Active
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                        {skill.description}
-                      </p>
-                    </button>
-                  )
-                })}
-              </div>
-
-              <div className="mt-5 flex justify-end">
-                <Dialog.Close className="rounded-md bg-foreground px-3 py-2 text-sm font-medium text-background">
-                  Done
-                </Dialog.Close>
-              </div>
-            </Dialog.Popup>
-          </Dialog.Portal>
-        </Dialog.Root>
-
         <nav
-          aria-label="Recent conversations"
-          className="min-h-0 flex-1 overflow-y-auto px-3 pb-4"
+          aria-label="Chats and tasks"
+          className="min-h-0 flex-1 overflow-y-auto px-2 pb-3"
         >
           {isSelectingChats && (
-            <div className="mb-2 flex items-center gap-2 rounded-lg border bg-card p-2">
+            <div className="mb-2 flex items-center gap-2 rounded-md border border-sidebar-border bg-sidebar-accent p-2">
               <span
                 className="min-w-0 flex-1 text-xs font-medium text-muted-foreground"
                 aria-live="polite"
@@ -1257,286 +1237,234 @@ export function Chat({
               </button>
             </div>
           )}
-          <details className="group">
-            <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-2 py-2 text-xs font-medium text-muted-foreground marker:hidden [&::-webkit-details-marker]:hidden">
-              <Clock3 className="size-3.5" aria-hidden="true" />
-              Recent
-              <ChevronDown
-                className="ml-auto size-3.5 transition-transform group-open:rotate-180"
-                aria-hidden="true"
-              />
-            </summary>
-            <div className="pt-1">
-              {conversationGroups.map(([label, items]) => (
-                <div key={label} className="mb-4">
-                  <p className="px-2 py-1.5 text-xs text-muted-foreground/80">
-                    {label}
-                  </p>
-                  <div className="space-y-0.5">
-                    {items.map((conversation) => (
-                      <ConversationHistoryItem
-                        key={conversation.id}
-                        conversation={conversation}
-                        isActive={activeConversationId === conversation.id}
-                        isDisabled={isLoadingConversation || isDeletingChats}
-                        isSelected={selectedConversationIds.includes(
-                          conversation.id
-                        )}
-                        isSelecting={isSelectingChats}
-                        onOpen={() => openConversation(conversation.id)}
-                        onDelete={() =>
-                          deleteConversationFromHistory(conversation.id)
-                        }
-                        onToggleSelection={() =>
-                          toggleConversationSelection(conversation.id)
-                        }
-                      />
-                    ))}
+          <div className="flex items-start gap-1">
+            <details
+              className="group min-w-0 flex-1"
+              open={isConversationHistoryOpen}
+              onToggle={(event) =>
+                setIsConversationHistoryOpen(event.currentTarget.open)
+              }
+            >
+              <summary className="flex h-9 cursor-pointer list-none items-center gap-2 rounded-md px-2.5 text-sm font-medium marker:hidden hover:bg-sidebar-accent [&::-webkit-details-marker]:hidden">
+                Chats and tasks
+                <ChevronRight
+                  className="ml-auto size-4 shrink-0 text-sidebar-foreground/70 transition-transform group-open:rotate-90"
+                  aria-hidden="true"
+                />
+              </summary>
+              <div className="pt-1">
+                {conversationGroups.map(([label, items]) => (
+                  <div key={label} className="mb-4">
+                    <p className="px-2 py-1.5 text-xs text-sidebar-foreground/60">
+                      {label}
+                    </p>
+                    <div className="space-y-0.5">
+                      {items.map((conversation) => (
+                        <ConversationHistoryItem
+                          key={conversation.id}
+                          conversation={conversation}
+                          isActive={activeConversationId === conversation.id}
+                          isDisabled={isLoadingConversation || isDeletingChats}
+                          isSelected={selectedConversationIds.includes(
+                            conversation.id
+                          )}
+                          isSelecting={isSelectingChats}
+                          onOpen={() => openConversation(conversation.id)}
+                          onDelete={() =>
+                            deleteConversationFromHistory(conversation.id)
+                          }
+                          onToggleSelection={() =>
+                            toggleConversationSelection(conversation.id)
+                          }
+                        />
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ))}
-              {conversations.length === 0 && (
-                <p className="px-2 py-2 text-sm text-muted-foreground">
-                  Your conversations will appear here.
-                </p>
-              )}
-            </div>
-          </details>
+                ))}
+                {conversations.length === 0 && (
+                  <p className="px-2 py-2 text-sm text-sidebar-foreground/60">
+                    Your conversations will appear here.
+                  </p>
+                )}
+                {normalizedConversationSearchQuery &&
+                  conversations.length > 0 &&
+                  conversationGroups.length === 0 && (
+                    <p className="px-2 py-2 text-sm text-sidebar-foreground/60">
+                      No chats match your search.
+                    </p>
+                  )}
+              </div>
+            </details>
+            <button
+              type="button"
+              onClick={() => setIsSelectingChats(true)}
+              aria-label="Select chats"
+              title="Select chats"
+              className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <MoreHorizontal className="size-4" aria-hidden="true" />
+            </button>
+          </div>
         </nav>
 
-        <div className="mt-auto space-y-3 border-t p-4">
-          {usage && (
-            <div className="rounded-xl border bg-card p-3.5">
-              <div className="mb-2 flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm font-medium">
-                  <Sparkles
-                    className="size-4 text-amber-500"
+        <div className="mt-auto border-t border-sidebar-border p-2">
+          {user ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger className="flex h-10 w-full items-center gap-2 rounded-md px-2 text-left transition-colors hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#c93678] text-xs font-semibold text-white">
+                  {userInitials}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                  {user.name.trim().split(/\s+/)[0]}
+                  {usage ? ` · ${usage.planName}` : ""}
+                </span>
+                <ChevronDown
+                  className="size-4 shrink-0 text-sidebar-foreground/65"
+                  aria-hidden="true"
+                />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                side="top"
+                align="start"
+                sideOffset={8}
+                className="w-72 rounded-xl p-2"
+              >
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel className="px-2 pt-2 pb-3">
+                    <span className="block truncate text-sm font-normal text-muted-foreground">
+                      {user.email}
+                    </span>
+                  </DropdownMenuLabel>
+                </DropdownMenuGroup>
+                <DropdownMenuItem onClick={() => router.push("/settings")}>
+                  <Settings className="size-4" aria-hidden="true" />
+                  Settings
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setIsPluginDialogOpen(true)}>
+                  <Puzzle className="size-4" aria-hidden="true" />
+                  Connected tools
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => router.push("/help")}>
+                  <CircleHelp className="size-4" aria-hidden="true" />
+                  Help
+                  <ChevronRight
+                    className="ml-auto size-4 text-muted-foreground"
                     aria-hidden="true"
                   />
-                  {usage.planName} plan
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => router.push("/pricing")}>
+                  <Sparkles className="size-4" aria-hidden="true" />
+                  {usage?.plan === "free" ? "Upgrade plan" : "View plans"}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => router.push("/about")}>
+                  <CircleHelp className="size-4" aria-hidden="true" />
+                  About Vertix
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <div className="flex items-center justify-between gap-3 px-2 py-1.5">
+                  <span className="text-sm">Appearance</span>
+                  <ThemeSelect />
                 </div>
-                <span className="text-xs text-muted-foreground">
-                  {formatNumber(usage.tokensUsed)} /{" "}
-                  {formatNumber(usage.dailyTokenLimit)}
-                </span>
-              </div>
-              <div
-                className="mb-3 h-1.5 overflow-hidden rounded-full bg-muted"
-                role="progressbar"
-                aria-label="Daily tokens used"
-                aria-valuemin={0}
-                aria-valuemax={usage.dailyTokenLimit}
-                aria-valuenow={Math.min(
-                  usage.tokensUsed,
-                  usage.dailyTokenLimit
-                )}
-              >
-                <div
-                  className="h-full rounded-full bg-primary"
-                  style={{
-                    width: `${Math.min(
-                      100,
-                      (usage.tokensUsed / usage.dailyTokenLimit) * 100
-                    )}%`,
-                  }}
-                />
-              </div>
-              <p className="mb-3 text-xs leading-relaxed text-muted-foreground">
-                {formatNumber(
-                  Math.max(0, usage.dailyTokenLimit - usage.tokensUsed)
-                )}{" "}
-                tokens remaining today
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {formatNumber(usage.conversationsStartedToday)} /{" "}
-                {formatNumber(usage.dailyConversationLimit)} new chats today
-              </p>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleSignOut}>
+                  <LogOut className="size-4" aria-hidden="true" />
+                  Log out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <div className="flex items-center gap-2 px-2 py-1">
               <Link
-                href="/pricing"
-                onClick={() => setSidebarOpen(false)}
-                className="mt-3 inline-flex min-h-8 items-center rounded-md text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                href="/login"
+                className="flex-1 rounded-md bg-sidebar-accent px-3 py-2 text-center text-sm font-medium hover:bg-sidebar-accent/80"
               >
-                {usage.plan === "free" ? "Upgrade plan" : "Compare plans"}
+                Sign in
+              </Link>
+              <Link
+                href="/signup"
+                className="flex-1 rounded-md px-3 py-2 text-center text-sm text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+              >
+                Sign up
               </Link>
             </div>
           )}
-
-          {user ? (
-            <Link
-              href="/settings"
-              onClick={() => setSidebarOpen(false)}
-              className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground">
-                {userInitials}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">
-                  {user.name}
-                </span>
-                <span className="block truncate text-xs text-muted-foreground">
-                  {user.email}
-                </span>
-              </span>
-              <ChevronRight
-                className="size-4 shrink-0 text-muted-foreground"
-                aria-hidden="true"
-              />
-            </Link>
-          ) : (
-            <div className="space-y-2 rounded-xl border bg-card p-3.5">
-              <p className="text-sm font-medium">Sign in to save your chats</p>
-              <div className="flex gap-2">
-                <Link
-                  href="/login"
-                  className="flex-1 rounded-lg bg-primary px-3 py-2 text-center text-xs font-medium text-primary-foreground"
-                >
-                  Sign in
-                </Link>
-                <Link
-                  href="/signup"
-                  className="flex-1 rounded-lg border px-3 py-2 text-center text-xs font-medium"
-                >
-                  Sign up
-                </Link>
-              </div>
-            </div>
-          )}
-          <div className="flex items-center justify-between px-2 py-1">
-            <span className="text-xs text-muted-foreground">Appearance</span>
-            <ThemeSelect />
-          </div>
-          <div
-            className={cn("grid gap-1", user ? "grid-cols-4" : "grid-cols-3")}
-          >
-            <Link
-              href="/settings"
-              onClick={() => setSidebarOpen(false)}
-              aria-label="Settings"
-              className="flex h-8 items-center justify-center gap-1 rounded-lg text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-            >
-              <Settings className="size-3.5" aria-hidden="true" />
-              Settings
-            </Link>
-            <Link
-              href="/help"
-              onClick={() => setSidebarOpen(false)}
-              aria-label="Help"
-              className="flex h-8 items-center justify-center gap-1 rounded-lg text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-            >
-              <CircleHelp className="size-3.5" aria-hidden="true" />
-              Help
-            </Link>
-            <Link
-              href="/about"
-              onClick={() => setSidebarOpen(false)}
-              aria-label="About Vertix"
-              className="flex h-8 items-center justify-center rounded-lg text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-            >
-              About
-            </Link>
-            {user && (
-              <button
-                type="button"
-                aria-label="Log out"
-                className="flex h-8 items-center justify-center gap-1 rounded-lg text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                onClick={handleSignOut}
-              >
-                <LogOut className="size-3.5" aria-hidden="true" />
-                Log out
-              </button>
-            )}
-          </div>
         </div>
       </aside>
 
       <section
         className={cn(
           "flex min-w-0 flex-1 flex-col transition-[margin] duration-200",
-          sidebarOpen && "md:ml-72"
+          sidebarOpen && "md:ml-[min(20rem,30vw)]"
         )}
       >
-        <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <button
-              type="button"
-              aria-label={sidebarOpen ? "Close sidebar" : "Open sidebar"}
-              aria-expanded={sidebarOpen}
-              aria-controls="chat-sidebar"
-              onClick={() => setSidebarOpen((open) => !open)}
-              className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-              {sidebarOpen ? (
-                <PanelLeftClose className="size-4" aria-hidden="true" />
-              ) : (
-                <PanelLeftOpen className="size-4" aria-hidden="true" />
-              )}
-            </button>
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="vertix-mark" aria-hidden="true">
-                <VertixGlyph />
-              </span>
-              <div className="min-w-0">
-                <p className="vertix-wordmark truncate text-sm font-semibold">
-                  {projectName ?? "Vertix"}
-                </p>
-                <p className="hidden text-xs text-muted-foreground sm:block">
-                  {projectId ? "Project workspace" : "Your AI assistant"}
-                </p>
-              </div>
-            </div>
-          </div>
+        {!sidebarOpen && (
           <button
             type="button"
-            onClick={startNewChat}
-            className="inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border px-3 text-sm font-medium transition-colors hover:bg-muted"
+            aria-label="Open sidebar"
+            aria-expanded={false}
+            aria-controls="chat-sidebar"
+            onClick={() => setSidebarOpen(true)}
+            className="fixed top-3 left-3 z-20 inline-flex size-9 items-center justify-center rounded-md border bg-background/90 text-muted-foreground shadow-sm backdrop-blur transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            <Plus className="size-4" aria-hidden="true" />
-            <span className="hidden sm:inline">New chat</span>
+            <PanelLeftOpen className="size-4" aria-hidden="true" />
           </button>
-        </header>
+        )}
 
         {projectId && activeTab !== undefined && onTabChange && (
           <nav
             aria-label="Project workspace"
             className="shrink-0 border-b px-4 sm:px-6"
           >
-            <div
-              role="group"
-              aria-label="Project views"
-              className="mx-auto flex w-full max-w-4xl gap-5"
-            >
-              <button
-                type="button"
-                aria-pressed={activeTab === "chats"}
-                onClick={() => onTabChange("chats")}
-                className={cn(
-                  "-mb-px inline-flex h-11 items-center gap-2 border-b-2 px-1 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                  activeTab === "chats"
-                    ? "border-foreground text-foreground"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
-                )}
+            <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-3">
+              <div
+                role="group"
+                aria-label="Project views"
+                className="flex gap-5"
               >
-                <MessageSquare className="size-4" aria-hidden="true" />
-                Chat
-              </button>
-              <button
-                type="button"
-                aria-pressed={activeTab === "sources"}
-                onClick={() => onTabChange("sources")}
-                className={cn(
-                  "-mb-px inline-flex h-11 items-center gap-2 border-b-2 px-1 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                  activeTab === "sources"
-                    ? "border-foreground text-foreground"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
-                )}
-              >
-                <FileTextIcon className="size-4" aria-hidden="true" />
-                Sources
-                <span className="rounded-full bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
-                  {sources?.length ?? 0}
-                </span>
-              </button>
+                <button
+                  type="button"
+                  aria-pressed={activeTab === "chats"}
+                  onClick={() => onTabChange("chats")}
+                  className={cn(
+                    "-mb-px inline-flex h-11 items-center gap-2 border-b-2 px-1 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                    activeTab === "chats"
+                      ? "border-foreground text-foreground"
+                      : "border-transparent text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <MessageSquare className="size-4" aria-hidden="true" />
+                  Chat
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={activeTab === "sources"}
+                  onClick={() => onTabChange("sources")}
+                  className={cn(
+                    "-mb-px inline-flex h-11 items-center gap-2 border-b-2 px-1 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                    activeTab === "sources"
+                      ? "border-foreground text-foreground"
+                      : "border-transparent text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <FileTextIcon className="size-4" aria-hidden="true" />
+                  Sources
+                  <span className="rounded-full bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+                    {sources?.length ?? 0}
+                  </span>
+                </button>
+              </div>
+              {onProjectSettingsOpen && (
+                <button
+                  type="button"
+                  onClick={onProjectSettingsOpen}
+                  className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  <Settings className="size-4" aria-hidden="true" />
+                  <span className="hidden sm:inline">Project settings</span>
+                  <span className="sr-only sm:hidden">Project settings</span>
+                </button>
+              )}
             </div>
           </nav>
         )}

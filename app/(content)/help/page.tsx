@@ -29,7 +29,9 @@ const topics = [
   {
     title: "Use Agent Skills",
     description:
-      "Skills add reusable instructions to an agent-mode chat. They do not grant extra tool permissions.",
+      "Enable built-in or create your own skills at /skills. Enabled skills load automatically when your message matches their trigger phrases in standard chat and Agent mode. Skills add instructions, not tool permissions.",
+    href: "/skills",
+    linkLabel: "Manage skills",
   },
   {
     title: "Understand usage",

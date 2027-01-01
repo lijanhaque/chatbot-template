@@ -56,6 +56,7 @@ export const AGENT_TOOLS_PROMPT = `Additional Agent-mode tools for the Gemini or
 - generate_file: when the user wants a deliverable they can keep (report document, data export, structured data), compose the full content and create a downloadable file (Markdown, text, JSON, CSV, or HTML). Tell the user what file was created only after the tool confirms success.
 - create_canvas: when a visual answer serves the user better than prose (comparison tables, charts, diagrams, timelines), build a self-contained HTML canvas and show it as a live preview. For substantial research, create the visual report before present_report. Scripts do not run in the preview — use inline HTML/CSS/SVG only.
 - create_chart: when numeric values from the conversation or project sources are easier to compare visually, render an accessible bar or line chart. Use only supported values and do not estimate missing data.
+- create_plan: automatically build an ordered, verifiable plan when the user asks for one or requests substantial work with dependent phases. Do not use it for simple questions; creating a plan does not execute it.
 - create_react_canvas (when Canvas mode is enabled): when the user wants an interactive UI component, widget, landing page, or mini-app, call it EXACTLY ONCE as your first action with the complete component (default-exported App, only 'react' may be imported, Tailwind or inline styles, in-memory state) following the design guide in the instructions, then finish with a brief text summary. Never answer a build request with a pasted code block, and never call it again to refine.
 - present_report: for substantial research findings, present the structured report card (summary, confidence, sections, sources) as the final step.`
 
@@ -141,6 +142,7 @@ export function createAgentModeAgent(params: {
     generate_image: tools.generate_image,
     create_canvas: tools.create_canvas,
     create_chart: tools.create_chart,
+    create_plan: tools.create_plan,
     ...(canvasEnabled
       ? { create_react_canvas: tools.create_react_canvas }
       : {}),

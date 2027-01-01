@@ -30,6 +30,50 @@ export const user = pgTable("user", {
     .defaultNow(),
 })
 
+export const customSkills = pgTable(
+  "custom_skills",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    category: text("category").notNull(),
+    description: text("description").notNull(),
+    triggers: jsonb("triggers").$type<string[]>().notNull().default([]),
+    instructions: text("instructions").notNull(),
+    enabled: boolean("enabled").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("custom_skills_user_created_idx").on(table.userId, table.createdAt),
+    uniqueIndex("custom_skills_user_name_idx").on(table.userId, table.name),
+  ]
+)
+
+export const userSkillPreferences = pgTable(
+  "user_skill_preferences",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    skillId: text("skill_id").notNull(),
+    enabled: boolean("enabled").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.skillId] }),
+    index("user_skill_preferences_user_idx").on(table.userId),
+  ]
+)
+
 export const session = pgTable(
   "session",
   {
@@ -473,9 +517,28 @@ export const userRelations = relations(user, ({ many, one }) => ({
   mcpIntegrations: many(mcpIntegrations),
   profile: one(profiles),
   sessions: many(session),
+  customSkills: many(customSkills),
+  skillPreferences: many(userSkillPreferences),
   subscriptions: many(subscriptions),
   tokenUsage: many(tokenUsage),
 }))
+
+export const customSkillRelations = relations(customSkills, ({ one }) => ({
+  user: one(user, {
+    fields: [customSkills.userId],
+    references: [user.id],
+  }),
+}))
+
+export const userSkillPreferenceRelations = relations(
+  userSkillPreferences,
+  ({ one }) => ({
+    user: one(user, {
+      fields: [userSkillPreferences.userId],
+      references: [user.id],
+    }),
+  })
+)
 
 export const conversationRelations = relations(
   conversations,
